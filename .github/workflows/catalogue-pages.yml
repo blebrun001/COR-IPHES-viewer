@@ -1,0 +1,59 @@
+name: Rebuild catalogue and deploy Viewer
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/catalogue-pages.yml']
+
+concurrency:
+  group: catalogue-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - name: Prepare site
+        run: |
+          mkdir public-site
+          cp -R app ressources index.html responsive.css styles.css script.js LICENSE public-site/
+      - name: Read previous published terms if available
+        run: |
+          url="https://blebrun001.github.io/COR-IPHES-viewer/app/public/data/catalogue.json"
+          if curl --fail --silent --show-error --location --max-time 30 "$url" -o "$RUNNER_TEMP/previous.json"; then
+            node --input-type=module -e "import { readFileSync } from 'node:fs'; import { validateCatalogue } from './app/public/js/data/catalogue.js'; validateCatalogue(JSON.parse(readFileSync(process.argv[1])));" "$RUNNER_TEMP/previous.json"
+            cp "$RUNNER_TEMP/previous.json" public-site/app/public/data/catalogue.json
+          fi
+      - name: Build and validate catalogue
+        run: node scripts/build-catalogue.mjs public-site/app/public/data/catalogue.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public-site
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish site
+        id: publish
+        uses: actions/deploy-pages@v5
