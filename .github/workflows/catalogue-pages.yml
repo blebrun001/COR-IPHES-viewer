@@ -1,4 +1,4 @@
-name: Rebuild catalogue and deploy Viewer
+name: Rebuild nightly catalogue
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -27,33 +27,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
-      - name: Prepare site
-        run: |
-          mkdir public-site
-          cp -R app ressources index.html responsive.css styles.css script.js LICENSE public-site/
-      - name: Read previous published terms if available
-        run: |
-          url="https://blebrun001.github.io/COR-IPHES-viewer/app/public/data/catalogue.json"
-          if curl --fail --silent --show-error --location --max-time 30 "$url" -o "$RUNNER_TEMP/previous.json"; then
-            node --input-type=module -e "import { readFileSync } from 'node:fs'; import { validateCatalogue } from './app/public/js/data/catalogue.js'; validateCatalogue(JSON.parse(readFileSync(process.argv[1])));" "$RUNNER_TEMP/previous.json"
-            cp "$RUNNER_TEMP/previous.json" public-site/app/public/data/catalogue.json
-          fi
       - name: Build and validate catalogue
-        run: node scripts/build-catalogue.mjs public-site/app/public/data/catalogue.json
-      - uses: actions/upload-pages-artifact@v5
+        run: node scripts/build-catalogue.mjs app/public/data/catalogue.json
+      - uses: actions/upload-artifact@v4
         with:
-          path: public-site
-
-  deploy:
-    needs: build
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish site
-        id: publish
-        uses: actions/deploy-pages@v5
+          name: catalogue
+          path: app/public/data/catalogue.json
+          if-no-files-found: error
