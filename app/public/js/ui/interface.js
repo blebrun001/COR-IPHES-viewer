@@ -677,7 +677,7 @@ export async function initInterface({
 
   const searchDeps = {
     translate,
-    dataClient,
+    selectDataset: () => handleDatasetSelectChange({ target: datasetSelect }),
     datasetSelect,
     modelSelect,
     taxonomySelectContainer: taxonomyContainer,
@@ -765,17 +765,6 @@ export async function initInterface({
   exitComparisonModeDelegate = (...args) => modelController.exitComparisonMode(...args);
   resetInterfaceStateDelegate = (...args) => modelController.resetInterfaceState(...args);
   modelUtilities.initDatasets = (...args) => modelController.initDatasets(...args);
-  const clearDatasetsCache =
-    typeof modelController.clearDatasetsCache === 'function'
-      ? () => modelController.clearDatasetsCache()
-      : () => {
-          try {
-            windowRef?.localStorage?.removeItem('dataverseCache');
-          } catch (error) {
-            console.warn('Failed to clear dataverse cache', error);
-          }
-        };
-
   const handleDelegatedTaxonomyLevelChange = (event) => {
     const target = event.target;
     if (!target || target.nodeName !== 'SELECT') {
@@ -796,7 +785,7 @@ export async function initInterface({
     setToolbarCollapsed(!collapsed);
   };
 
-  const handleDatasetSelectChange = (event) => {
+  const handleDatasetSelectChange = async (event) => {
     const persistentId = event.target.value;
 
     console.log('📋 Dataset changed to:', persistentId);
@@ -817,12 +806,13 @@ export async function initInterface({
     }
     searchHandlers?.resetSearchResults();
 
+    let loaded;
     if (getComparisonMode()) {
       setActiveDatasetIdForB(persistentId || null);
       setComparisonModelBId(null);
       modelSelect.value = '';
       console.log('📋 Loading models for comparison, dataset B:', persistentId);
-      modelController.loadDatasetModelsForComparison(persistentId);
+      loaded = await modelController.loadDatasetModelsForComparison(persistentId);
     } else {
       setActiveDatasetId(persistentId || null);
       setActiveModelKey(null);
@@ -831,14 +821,14 @@ export async function initInterface({
       setStateBeforeComparison(null);
       modelSelect.value = '';
       console.log('📋 Loading models for normal mode, activeDatasetId:', getActiveDatasetId());
-      modelController.loadDatasetModels(persistentId);
+      loaded = await modelController.loadDatasetModels(persistentId);
     }
     updateCompareButtonState();
+    return loaded;
   };
 
   const handleReloadButtonClick = () => {
-    clearDatasetsCache();
-    modelController.initDatasets({ force: true });
+    modelController.initDatasets();
   };
 
   const handleResetInterfaceClick = async () => {
@@ -848,7 +838,7 @@ export async function initInterface({
     resetInterfaceButton.disabled = true;
     resetInterfaceButton.setAttribute('aria-busy', 'true');
     try {
-      await modelUtilities.resetInterfaceState({ forceDatasetReload: true });
+      await modelUtilities.resetInterfaceState();
     } finally {
       resetInterfaceButton.disabled = false;
       resetInterfaceButton.removeAttribute('aria-busy');

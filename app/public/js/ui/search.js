@@ -10,7 +10,6 @@ import {
   resetSearchDebounceTimer as dispatchResetSearchDebounceTimer,
   resetTaxonomyState as dispatchResetTaxonomyState,
 } from '../state/actions.js';
-import { UberonSynonymsClient } from '../data/uberonSynonymsClient.js';
 import {
   selectTaxonomySelectors,
   selectTaxonomyState,
@@ -80,172 +79,7 @@ export function formatAnatomicalSearchLabel(elementLabel, specimenLabel, summary
   return `${base} (${specimenPart})`;
 }
 
-/**
- * Extracts an UBERON code from free-form text.
- *
- * @param {string} text - Raw text to inspect.
- * @returns {string|null} Zero-padded UBERON code.
- */
-export function extractUberonCode(text) {
-  if (!text) return null;
-  const normalized = String(text).trim();
-  if (!normalized) return null;
-
-  const explicit = normalized.match(/uberon[:_ -]?\s*([0-9]+)/i);
-  if (explicit) {
-    const digits = explicit[1].replace(/\D/g, '');
-    if (digits) {
-      return digits.padStart(7, '0');
-    }
-  }
-
-  const leading = normalized.match(/^([0-9]{5,})\b/);
-  if (leading) {
-    const digits = leading[1].replace(/\D/g, '');
-    if (digits) {
-      return digits.padStart(7, '0');
-    }
-  }
-
-  const embedded = normalized.match(/(?:^|[_\s-])([0-9]{5,})(?=[_\s-]|$)/);
-  if (embedded) {
-    const digits = embedded[1].replace(/\D/g, '');
-    if (digits) {
-      return digits.padStart(7, '0');
-    }
-  }
-
-  const trailing = normalized.match(/\b([0-9]{5,})$/);
-  if (trailing) {
-    const digits = trailing[1].replace(/\D/g, '');
-    if (digits) {
-      return digits.padStart(7, '0');
-    }
-  }
-
-  const bracketed = normalized.match(/\(([0-9]{5,})\)/);
-  if (bracketed) {
-    const digits = bracketed[1].replace(/\D/g, '');
-    if (digits) {
-      return digits.padStart(7, '0');
-    }
-  }
-
-  return null;
-}
-
-/**
- * Tries to derive an UBERON ontology URL from a model's metadata.
- *
- * @param {object|null} modelInfo - Model descriptor.
- * @returns {string|null} UBERON URL when found.
- */
-export function deriveUberonUrlFromModel(modelInfo) {
-  if (!modelInfo) {
-    return null;
-  }
-
-  const collectCandidates = (value) => {
-    if (!value || typeof value !== 'string') return [];
-    const trimmed = value.trim();
-    if (!trimmed) return [];
-    const segments = trimmed.split(/[\\/]/).map((segment) => segment.trim()).filter(Boolean);
-    return [trimmed, ...segments];
-  };
-
-  const propertyNames = [
-    'objDirectory',
-    'directory',
-    'displayName',
-    'objEntryDirectory',
-    'objEntryLabel',
-    'mtlDirectory',
-    'modelDirectory',
-  ];
-
-  const candidates = [];
-
-  for (const name of propertyNames) {
-    if (name in modelInfo) {
-      candidates.push(...collectCandidates(modelInfo[name]));
-    }
-  }
-
-  if (Array.isArray(modelInfo.additionalDirectories)) {
-    modelInfo.additionalDirectories.forEach((value) => {
-      candidates.push(...collectCandidates(value));
-    });
-  }
-
-  if (typeof modelInfo.getPreferredTextureDirectory === 'function') {
-    candidates.push(...collectCandidates(modelInfo.getPreferredTextureDirectory()));
-  }
-
-  for (const candidate of candidates) {
-    const code = extractUberonCode(candidate);
-    if (code) {
-      return `http://purl.obolibrary.org/obo/UBERON_${code}`;
-    }
-  }
-
-  return null;
-}
-
-/**
- * Resolves the UBERON code associated with a model, when available.
- *
- * @param {object|null} modelInfo - Model descriptor.
- * @returns {string|null} UBERON code.
- */
-export function resolveUberonCodeFromModel(modelInfo) {
-  const url = deriveUberonUrlFromModel(modelInfo);
-  if (!url) {
-    return null;
-  }
-  const match = url.match(/UBERON_(\d+)/i);
-  return match ? match[1] : null;
-}
-
-/**
- * Builds the option label for a model, appending UBERON code if detected.
- *
- * @param {object|null} modelInfo - Model descriptor.
- * @returns {string} Human readable label.
- */
-export function formatModelOptionLabel(modelInfo) {
-  const baseLabel = modelInfo?.displayName || '';
-  if (!baseLabel) {
-    return baseLabel;
-  }
-
-  const code = resolveUberonCodeFromModel(modelInfo);
-  if (!code) {
-    return baseLabel;
-  }
-
-  const escapedCode = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const variants = [
-    `uberon[:_\\-\\s]*${escapedCode}`,
-    `UBERON[_\\-\\s]*${escapedCode}`,
-    `\\b${escapedCode}\\b`,
-  ];
-
-  let cleaned = baseLabel;
-  variants.forEach((fragment) => {
-    cleaned = cleaned.replace(
-      new RegExp(`\\s*[\\(\\[\\-_]*\\s*${fragment}\\s*[\\)\\]\\-_]*\\s*`, 'ig'),
-      ' ',
-    );
-  });
-
-  cleaned = cleaned.replace(/[_]+/g, ' ');
-  cleaned = cleaned.replace(/\s{2,}/g, ' ').trim();
-  if (!cleaned) {
-    cleaned = baseLabel;
-  }
-
-  return `${cleaned} (UBERON:${code})`;
-}
+export { extractUberonCode, deriveUberonUrlFromModel, resolveUberonCodeFromModel, formatModelOptionLabel } from '../data/modelLabels.js';
 
 /**
  * Coordinates taxonomy filters and search interactions for the interface.
@@ -256,7 +90,7 @@ export function formatModelOptionLabel(modelInfo) {
 export function initSearch(deps = {}) {
   const {
     translate,
-    dataClient,
+    selectDataset,
     datasetSelect,
     modelSelect,
     taxonomySelectContainer,
@@ -300,12 +134,6 @@ export function initSearch(deps = {}) {
       element.setAttribute('data-tooltip', translate(key, fallback));
     }
   };
-  let uberonClient = null;
-  try {
-    uberonClient = deps.uberonClient || new UberonSynonymsClient();
-  } catch (error) {
-    console.warn('UBERON synonym client unavailable', error);
-  }
 
   if (searchInput && searchResults?.id) {
     searchInput.setAttribute('role', 'combobox');
@@ -373,7 +201,7 @@ export function initSearch(deps = {}) {
   let activeResultIndex = -1;
   let resultIdCounter = 0;
   let suppressSpecimenOptionsRefresh = false;
-  let searchBuildToken = 0;
+  let resultSelection = 0;
 
   const runWithoutSpecimenRefresh = (fn) => {
     suppressSpecimenOptionsRefresh = true;
@@ -632,144 +460,36 @@ export function initSearch(deps = {}) {
     );
   };
 
-  const buildSearchIndex = async (options = {}) => {
-    const { skipSynonymRefresh = false, forceSynonymRefresh = false } = options || {};
-    clearSearchIndex();
-
-    const buildToken = (searchBuildToken += 1);
-
-    const datasets = getDatasets();
-    console.log('=== Building search index ===');
-    console.log('allDatasets.length:', datasets.length);
-
-    const datasetCache = dataClient?.getCachedDatasetEntries?.();
-    console.log('Total entries in cache:', datasetCache ? datasetCache.size : 0);
-    if (datasetCache) {
-      console.log('Cache keys:', Array.from(datasetCache.keys()));
-    }
-
-    const preparePromises = datasets.map(async (dataset) => {
-      try {
-        await dataClient.ensureDatasetPrepared(dataset.value);
-      } catch (error) {
-        console.warn('Failed to prepare dataset for search index:', dataset.label, error);
-      }
-    });
-    await Promise.all(preparePromises);
-    console.log('All datasets prepared for indexing');
-
-    const nextIndex = {
-      specimens: [],
-      elements: [],
-    };
-
-    const uberonCodes = new Set();
-    const getUberonEntry = (code) => {
-      if (!code || !uberonClient?.getEntryFromCache) {
-        return null;
-      }
-      return uberonClient.getEntryFromCache(code);
-    };
-
-    datasets.forEach((dataset) => {
-      console.log('\n--- Processing dataset:', dataset.label, '(', dataset.value, ')');
-
+  const buildSearchIndex = (catalogue) => {
+    const nextIndex = { specimens: [], elements: [] };
+    catalogue.datasets.forEach((dataset) => {
       const specimenSearch = buildSearchTarget([
-        dataset.label,
-        formatSpecimenAttributes(dataset.specimenSummary),
+        dataset.label, formatSpecimenAttributes(dataset.specimenSummary),
       ]);
-
       nextIndex.specimens.push({
-        id: dataset.value,
-        label: dataset.label,
-        summary: dataset.specimenSummary || null,
-        searchText: specimenSearch.searchText,
-        searchTokens: specimenSearch.searchTokens,
+        id: dataset.value, label: dataset.label, summary: dataset.specimenSummary, ...specimenSearch,
       });
-
-      const cachedEntry = dataClient?.getCachedDatasetEntry?.(dataset.value);
-      if (!cachedEntry) {
-        console.log('  ❌ NOT in cache');
-        return;
-      }
-
-      console.log('  ✅ Found in cache');
-      console.log('  - models:', cachedEntry.models ? cachedEntry.models.length : 'null');
-      console.log(
-        '  - modelMap:',
-        cachedEntry.modelMap ? `Map with ${cachedEntry.modelMap.size} entries` : 'null',
-      );
-
-      if (cachedEntry.models && cachedEntry.models.length > 0) {
-        console.log('  - First model:', cachedEntry.models[0]);
-      }
-
-      if (!cachedEntry.modelMap || cachedEntry.modelMap.size === 0) {
-        console.log('  ⚠️ No modelMap or empty');
-        return;
-      }
-
-      let elementCount = 0;
-      cachedEntry.modelMap.forEach((modelInfo, key) => {
-        const label = formatModelOptionLabel(modelInfo);
-        const baseLabel = modelInfo?.displayName || '';
-        const displayLabel = formatAnatomicalSearchLabel(
-          baseLabel,
-          dataset.label,
-          dataset.specimenSummary,
-        );
-        const uberonCode = resolveUberonCodeFromModel(modelInfo);
-        if (uberonCode) {
-          uberonCodes.add(uberonCode);
-        }
-        const uberonEntry = uberonCode ? getUberonEntry(uberonCode) : null;
-        const searchFields = [
-          label,
-          displayLabel,
-          baseLabel,
-          dataset.label,
-          uberonEntry?.label,
-          ...(uberonEntry?.synonyms || []),
-          uberonCode ? `uberon ${uberonCode}` : null,
-        ];
-        const elementSearch = buildSearchTarget(searchFields);
-
+      dataset.models.forEach((model) => {
+        const term = catalogue.uberonTerms[model.uberonCode];
+        const display = formatAnatomicalSearchLabel(model.displayName, dataset.label, dataset.specimenSummary);
+        const target = buildSearchTarget([
+          model.optionLabel, display, model.displayName, dataset.label,
+          term?.label, ...(term?.synonyms || []),
+          model.uberonCode ? `uberon ${model.uberonCode}` : null,
+        ]);
         nextIndex.elements.push({
           datasetId: dataset.value,
-          modelKey: key,
-          label,
-          display: displayLabel,
-          summary: dataset.specimenSummary || null,
-          uberonCode: uberonCode || null,
-          uberonLabel: uberonEntry?.label || null,
-          searchText: elementSearch.searchText,
-          searchTokens: elementSearch.searchTokens,
+          modelKey: model.key,
+          label: model.optionLabel,
+          display,
+          summary: dataset.specimenSummary,
+          uberonCode: model.uberonCode,
+          uberonLabel: term?.label || null,
+          ...target,
         });
-        elementCount += 1;
       });
-
-      console.log('  ✅ Added', elementCount, 'anatomical elements');
     });
-
     dispatchSetSearchIndex(nextIndex);
-
-    console.log('\n=== Search index built ===');
-    console.log('Specimens:', nextIndex.specimens.length);
-    console.log('Elements:', nextIndex.elements.length);
-    console.log('===========================\n');
-
-    if (uberonClient && !skipSynonymRefresh && uberonCodes.size > 0) {
-      uberonClient
-        .refreshEntries(Array.from(uberonCodes), { force: forceSynonymRefresh })
-        .then(({ updated }) => {
-          if (updated && buildToken === searchBuildToken) {
-            buildSearchIndex({ skipSynonymRefresh: true });
-          }
-        })
-        .catch((error) => {
-          console.warn('Failed to refresh UBERON synonyms', error);
-        });
-    }
   };
 
   const performSearch = (query) => {
@@ -822,71 +542,28 @@ export function initSearch(deps = {}) {
     resultIdCounter = 0;
   };
 
-  const handleSearchResultClick = (event) => {
-    const button = event.currentTarget;
-    const type = button.dataset.type;
-
-    if (type === 'specimen') {
-      const datasetId = button.dataset.id;
-      if (datasetId && datasetSelect) {
-        datasetSelect.value = datasetId;
-        datasetSelect.dispatchEvent(new Event('change'));
-        if (searchInput) {
-          searchInput.value = '';
-        }
-        resetSearchResults();
-      }
-      return;
-    }
-
-    if (type !== 'element') {
-      return;
-    }
-
-    const datasetId = button.dataset.datasetId;
-    const modelKey = button.dataset.modelKey;
-    if (!datasetId || !modelKey || !datasetSelect || !modelSelect) {
-      return;
-    }
-
-    console.log('🔍 Search result clicked - dataset:', datasetId, 'model:', modelKey);
-
-    if (searchInput) {
-      searchInput.value = '';
-    }
+  const handleSearchResultClick = async (event) => {
+    const { type, id, datasetId, modelKey } = event.currentTarget.dataset;
+    const doi = type === 'specimen' ? id : datasetId;
+    if (!doi || !datasetSelect) return;
+    const selection = ++resultSelection;
+    if (searchInput) searchInput.value = '';
     resetSearchResults();
 
-    const needsDatasetChange = datasetSelect.value !== datasetId;
-    if (needsDatasetChange) {
-      console.log('🔍 Changing dataset from', datasetSelect.value, 'to', datasetId);
-
-      const observer = new MutationObserver(() => {
-        if (modelSelect.options.length > 1 && !modelSelect.disabled) {
-          console.log('🔍 modelSelect populated, selecting model:', modelKey);
-          observer.disconnect();
-          windowRef.setTimeout(() => {
-            modelSelect.value = modelKey;
-            if (modelSelect.value === modelKey) {
-              modelSelect.dispatchEvent(new Event('change'));
-            } else {
-              console.error('❌ Model not found in select:', modelKey);
-            }
-          }, 50);
-        }
-      });
-
-      observer.observe(modelSelect, { childList: true, subtree: true });
-
-      datasetSelect.value = datasetId;
-      datasetSelect.dispatchEvent(new Event('change'));
-
-      windowRef.setTimeout(() => observer.disconnect(), 5000);
-      return;
+    if (type === 'specimen' || datasetSelect.value !== doi || modelSelect?.disabled) {
+      // A global result may be outside the current taxonomy filter.
+      updateSpecimenSelect(getDatasets());
+      datasetSelect.value = doi;
+      if (!(await selectDataset())) return;
     }
-
-    console.log('🔍 Same dataset, selecting model:', modelKey);
+    if (type !== 'element' || selection !== resultSelection || datasetSelect.value !== doi) return;
+    if (!modelSelect) return;
     modelSelect.value = modelKey;
-    modelSelect.dispatchEvent(new Event('change'));
+    if (modelSelect.value === modelKey) {
+      modelSelect.dispatchEvent(new Event('change'));
+    } else {
+      setStatus?.('status.catalogueModelUnavailable', 'error');
+    }
   };
 
   const renderSearchResults = (results) => {

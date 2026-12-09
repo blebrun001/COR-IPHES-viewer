@@ -196,7 +196,10 @@
     "loadingGeometry": "Carregant el model 3D...",
     "screenshotFailed": "No s'ha pogut capturar la imatge.",
     "modelLoadFailure": "No s'ha pogut carregar el model 3D.",
-    "screenshotSaved": "Captura desada"
+    "screenshotSaved": "Captura desada",
+    "catalogueLoadError": "No es pot carregar el catàleg. Feu servir el botó de recàrrega per tornar-ho a provar.",
+    "catalogueRefreshError": "No s’ha pogut actualitzar; el catàleg anterior continua disponible.",
+    "catalogueModelUnavailable": "Aquest model ja no està disponible."
   },
   "taxonomy": {
     "select": "Seleccioneu",
@@ -238,7 +241,7 @@
       "items": {
         "item1": "Nom de col·laborador provisional 1",
         "item2": "Nom de col·laborador provisional 2",
-      "item3": "Nom de col·laborador provisional 3"
+        "item3": "Nom de col·laborador provisional 3"
       }
     },
     "closeButton": "×",

@@ -196,7 +196,10 @@
     "loadingGeometry": "Loading 3D model...",
     "screenshotFailed": "Unable to capture screenshot.",
     "modelLoadFailure": "Failed to load the 3D model.",
-    "screenshotSaved": "Screenshot saved"
+    "screenshotSaved": "Screenshot saved",
+    "catalogueLoadError": "Unable to load the catalogue. Use the reload button to retry.",
+    "catalogueRefreshError": "Refresh failed; the previous catalogue remains available.",
+    "catalogueModelUnavailable": "This model is no longer available."
   },
   "taxonomy": {
     "select": "Select",
@@ -238,7 +241,7 @@
       "items": {
         "item1": "Contributor Name Placeholder 1",
         "item2": "Contributor Name Placeholder 2",
-      "item3": "Contributor Name Placeholder 3"
+        "item3": "Contributor Name Placeholder 3"
       }
     },
     "closeButton": "×",

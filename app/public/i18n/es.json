@@ -195,7 +195,10 @@
     "loadingGeometry": "Cargando modelo 3D...",
     "screenshotFailed": "No se pudo capturar la imagen.",
     "modelLoadFailure": "No se pudo cargar el modelo 3D.",
-    "screenshotSaved": "Captura guardada"
+    "screenshotSaved": "Captura guardada",
+    "catalogueLoadError": "No se puede cargar el catálogo. Use el botón de recarga para reintentar.",
+    "catalogueRefreshError": "No se pudo actualizar; el catálogo anterior sigue disponible.",
+    "catalogueModelUnavailable": "Este modelo ya no está disponible."
   },
   "taxonomy": {
     "select": "Seleccionar",
@@ -237,7 +240,7 @@
       "items": {
         "item1": "Nombre de colaborador provisional 1",
         "item2": "Nombre de colaborador provisional 2",
-      "item3": "Nombre de colaborador provisional 3"
+        "item3": "Nombre de colaborador provisional 3"
       }
     },
     "closeButton": "×",

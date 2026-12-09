@@ -1,3 +1,4 @@
+import { readCatalogue } from '../data/catalogue.js';
 // Coordinates dataset loading, comparison state, and viewer integration for selectors.
 import {
   setActiveDataset as dispatchSetActiveDataset,
@@ -27,11 +28,6 @@ import {
  * Coordinates dataset caching, loading, and reset flows for the viewer UI.
  */
 
-// ===== Cache =====
-const CACHE_KEY = 'dataverseCache';
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const CACHE_VERSION = 2;
-
 // ===== Internal State =====
 let dataClientRef = null;
 let windowRef = typeof window !== 'undefined' ? window : undefined;
@@ -40,7 +36,6 @@ let translateRef = (key, fallback = '') => fallback;
 let escapeHtmlRef = (value) => String(value ?? '');
 let setStatusRef = () => {};
 let clearStatusRef = () => {};
-let setProgressPercentRef = () => {};
 let resetProgressPercentRef = () => {};
 let datasetSelectRef = null;
 let modelSelectRef = null;
@@ -124,142 +119,50 @@ const clearMetadataPanel = () => {
 };
 
 // ===== Datasets =====
-const loadDatasetsFromAPI = async ({ force = false, onProgress } = {}) => {
-  if (!dataClientRef) {
-    throw new Error('Data client not provided');
-  }
+let activeCatalogue = null;
 
-  const datasets = await dataClientRef.listDatasets({ force, onProgress });
-  const payload = {
-    datasets,
-    timestamp: Date.now(),
-    version: CACHE_VERSION,
-  };
-
-  try {
-    windowRef?.localStorage?.setItem(CACHE_KEY, JSON.stringify(payload));
-  } catch (error) {
-    console.warn('Failed to store dataverse cache', error);
-  }
-
-  return datasets;
+const displayCatalogue = (catalogue) => {
+  const datasets = setAllDatasetsInternalSafe(catalogue.datasets);
+  searchHandlersRef?.initializeTaxonomySelectors?.(datasets);
+  searchHandlersRef?.refreshSpecimenOptions?.();
+  searchHandlersRef?.buildSearchIndex?.(catalogue);
+  activeCatalogue = catalogue;
 };
 
-const loadDatasetsFromCache = () => {
-  try {
-    const raw = windowRef?.localStorage?.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const cached = JSON.parse(raw);
-    if (!cached || !cached.datasets || !cached.timestamp) return null;
-    if (cached.version !== CACHE_VERSION) {
-      return null;
-    }
-    if (Date.now() - cached.timestamp > CACHE_TTL_MS) {
-      return null;
-    }
-    return cached.datasets;
-  } catch (error) {
-    console.warn('Failed to read dataverse cache', error);
-    return null;
-  }
-};
-
-const clearDatasetsCache = () => {
-  try {
-    windowRef?.localStorage?.removeItem(CACHE_KEY);
-  } catch (error) {
-    console.warn('Failed to clear dataverse cache', error);
-  }
-};
-
-const initDatasets = async ({ force = false } = {}) => {
-  const currentToken =
-    typeof incrementDatasetTokenRef === 'function' ? incrementDatasetTokenRef() : 0;
-
+const initDatasets = async ({ restoreOnFailure = false } = {}) => {
+  const request = incrementDatasetTokenRef();
   setStatusRef('status.loadingDatasets');
-  setProgressPercentRef(0);
-
-  if (datasetSelectRef) {
-    datasetSelectRef.disabled = true;
-    const loadingDatasetsOption = getEscaped(
-      getTranslate('selector.dataset.loading', 'Loading specimens...'),
-    );
-    datasetSelectRef.innerHTML = `<option value="">${loadingDatasetsOption}</option>`;
-  }
-
-  if (modelSelectRef) {
-    modelSelectRef.disabled = true;
-    const selectDatasetOption = getEscaped(
-      getTranslate('selector.model.disabled', 'Select a specimen'),
-    );
-    modelSelectRef.innerHTML = `<option value="">${selectDatasetOption}</option>`;
-  }
-
-  if (reloadButtonRef) {
-    reloadButtonRef.disabled = true;
-  }
-
-  searchHandlersRef?.resetTaxonomyState?.();
-  setAllDatasetsInternalSafe([]);
-  viewerApiRef?.clearScene?.({ preserveComparison: false });
-  clearMetadataPanel();
-  searchHandlersRef?.setTaxonomyVisibility?.(false);
-
+  if (reloadButtonRef) reloadButtonRef.disabled = true;
+  if (!activeCatalogue && datasetSelectRef) datasetSelectRef.disabled = true;
   try {
-    let datasets = null;
-    if (!force) {
-      datasets = loadDatasetsFromCache();
-      if (datasets && isCurrentToken(currentToken)) {
-        const normalizedDatasets = setAllDatasetsInternalSafe(datasets);
-        searchHandlersRef?.initializeTaxonomySelectors?.(normalizedDatasets);
-        searchHandlersRef?.refreshSpecimenOptions?.('status.datasetsLoadedFromCache');
-
-        console.log('Datasets loaded from cache, building initial search index...');
-        await searchHandlersRef?.buildSearchIndex?.({ forceSynonymRefresh: force });
-        if (reloadButtonRef) {
-          reloadButtonRef.disabled = false;
-        }
-        return;
-      }
+    const catalogue = await readCatalogue(windowRef?.fetch?.bind(windowRef) || fetch);
+    if (!isCurrentToken(request)) return;
+    dataClientRef?.resetCache?.();
+    if (activeCatalogue && !restoreOnFailure) {
+      incrementModelTokenRef();
+      if (getComparisonModeRef()) viewerApiRef?.exitComparisonSession?.({ clearTarget: true });
+      setComparisonModeRef(false);
+      if (compareButtonRef) compareButtonRef.textContent = getTranslate('comparison.enterMode', 'Compare');
+      searchHandlersRef?.resetSearchResults?.();
+      if (searchInputRef) searchInputRef.value = '';
+      setActiveDatasetIdForBRef?.(null);
+      setStateBeforeComparisonRef?.(null);
+      await loadDatasetModels(null);
+      if (!isCurrentToken(request)) return;
     }
-
-    datasets = await loadDatasetsFromAPI({
-      force: true,
-      onProgress: (ratio) => {
-        if (!isCurrentToken(currentToken)) {
-          return;
-        }
-        if (typeof ratio === 'number' && !Number.isNaN(ratio)) {
-          const percent = Math.min(100, Math.max(Math.round(ratio * 100), 0));
-          setProgressPercentRef(percent);
-        }
-      },
-    });
-
-    if (!isCurrentToken(currentToken)) {
-      return;
-    }
-
-    const normalizedDatasets = setAllDatasetsInternalSafe(datasets);
-    searchHandlersRef?.initializeTaxonomySelectors?.(normalizedDatasets);
-    searchHandlersRef?.refreshSpecimenOptions?.('status.datasetsLoadedFromAPI');
-
-    console.log('Datasets loaded, building initial search index...');
-    await searchHandlersRef?.buildSearchIndex?.({ forceSynonymRefresh: force });
+    displayCatalogue(catalogue);
   } catch (error) {
-    console.error(error);
-    if (isCurrentToken(currentToken)) {
-      setStatusRef('status.datasetsLoadError', 'error');
+    console.error('Catalogue loading failed', error);
+    if (isCurrentToken(request)) {
+      if (activeCatalogue && restoreOnFailure) displayCatalogue(activeCatalogue);
+      setStatusRef(activeCatalogue ? 'status.catalogueRefreshError' : 'status.catalogueLoadError', 'error');
     }
   } finally {
-    if (!isCurrentToken(currentToken)) {
-      return;
+    if (isCurrentToken(request)) {
+      resetProgressPercentRef();
+      if (reloadButtonRef) reloadButtonRef.disabled = false;
+      updateCompareButtonStateRef?.();
     }
-    resetProgressPercentRef();
-    if (reloadButtonRef) {
-      reloadButtonRef.disabled = false;
-    }
-    updateCompareButtonStateRef?.();
   }
 };
 
@@ -279,6 +182,7 @@ const formatModelLabel = (model) => {
 };
 
 const loadDatasetModelsForComparison = async (persistentId) => {
+  const currentToken = incrementModelTokenRef();
   if (!modelSelectRef) {
     return;
   }
@@ -303,6 +207,7 @@ const loadDatasetModelsForComparison = async (persistentId) => {
     modelSelectRef.innerHTML = `<option value="">${loadingModelsOption}</option>`;
 
     const entry = await dataClientRef.ensureDatasetPrepared(persistentId);
+    if (!isCurrentModelToken(currentToken)) return;
     const models = entry?.models ?? [];
     if (!models.length) {
       const noModelsOption = getEscaped(
@@ -310,7 +215,7 @@ const loadDatasetModelsForComparison = async (persistentId) => {
       );
       modelSelectRef.innerHTML = `<option value="">${noModelsOption}</option>`;
       modelSelectRef.disabled = true;
-      return;
+      return true;
     }
 
     const comparePrompt = getEscaped(
@@ -329,7 +234,9 @@ const loadDatasetModelsForComparison = async (persistentId) => {
     modelSelectRef.innerHTML = options;
     modelSelectRef.disabled = false;
     modelSelectRef.value = '';
+    return true;
   } catch (error) {
+    if (!isCurrentModelToken(currentToken)) return;
     console.error('Failed to load models for comparison', error);
     const errorOption = getEscaped(getTranslate('selector.model.error', 'Loading error'));
     modelSelectRef.innerHTML = `<option value="">${errorOption}</option>`;
@@ -395,7 +302,7 @@ const loadDatasetModels = async (persistentId) => {
         modelSelectRef.disabled = true;
       }
       setStatusRef('status.noModelsInDataset', 'info');
-      return;
+      return true;
     }
 
     if (modelSelectRef) {
@@ -415,8 +322,8 @@ const loadDatasetModels = async (persistentId) => {
       modelSelectRef.disabled = false;
     }
     setStatusRef('status.selectModel', 'info');
-    await searchHandlersRef?.buildSearchIndex?.();
     updateCompareButtonStateRef?.();
+    return true;
   } catch (error) {
     console.error(error);
     if (isCurrentModelToken(currentToken) && modelSelectRef) {
@@ -600,8 +507,7 @@ const enterComparisonMode = async () => {
   }
 };
 
-const resetInterfaceState = async ({ forceDatasetReload = false } = {}) => {
-  console.log('=== Resetting interface state ===', { forceDatasetReload });
+const resetInterfaceState = async () => {
 
   searchHandlersRef?.cancelPendingSearch?.();
 
@@ -612,9 +518,7 @@ const resetInterfaceState = async ({ forceDatasetReload = false } = {}) => {
   setActiveDatasetIdRef?.(null);
   setStateBeforeComparisonRef?.(null);
 
-  if (forceDatasetReload) {
-    clearDatasetsCache();
-  }
+  incrementModelTokenRef();
 
   if (typeof viewerApiRef?.exitComparisonSession === 'function') {
     viewerApiRef.exitComparisonSession({ clearTarget: true });
@@ -695,8 +599,7 @@ const resetInterfaceState = async ({ forceDatasetReload = false } = {}) => {
 
   clearMetadataPanel();
 
-  await initDatasets({ force: forceDatasetReload });
-  setStatusRef('status.selectDatasetAndModel', 'info');
+  await initDatasets({ restoreOnFailure: true });
   updateCompareButtonStateRef?.();
   updateProjectionButtonsRef?.();
   updateOrbitModeButtonsRef?.();
@@ -714,7 +617,7 @@ const exitComparisonMode = async () => {
     return;
   }
   console.log('=== RADICAL EXIT: Exiting comparison mode with complete reset ===');
-  await resetInterfaceState({ forceDatasetReload: false });
+  await resetInterfaceState();
 };
 
 const loadComparisonModelB = async (datasetId, modelKey) => {
@@ -838,8 +741,6 @@ export function initModelController(deps = {}) {
   escapeHtmlRef = typeof deps.escapeHtml === 'function' ? deps.escapeHtml : escapeHtmlRef;
   setStatusRef = typeof deps.setStatus === 'function' ? deps.setStatus : setStatusRef;
   clearStatusRef = typeof deps.clearStatus === 'function' ? deps.clearStatus : clearStatusRef;
-  setProgressPercentRef =
-    typeof deps.setProgressPercent === 'function' ? deps.setProgressPercent : setProgressPercentRef;
   resetProgressPercentRef =
     typeof deps.resetProgressPercent === 'function'
       ? deps.resetProgressPercent
@@ -969,9 +870,6 @@ export function initModelController(deps = {}) {
 
   return {
     initDatasets,
-    clearDatasetsCache,
-    loadDatasetsFromAPI,
-    loadDatasetsFromCache,
     loadDatasetModels,
     loadDatasetModelsForComparison,
     loadModel,
