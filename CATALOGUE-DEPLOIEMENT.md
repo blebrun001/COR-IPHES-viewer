@@ -54,3 +54,9 @@ Vérifier depuis le navigateur la lecture du détail, des OBJ, des MTL et des te
 ## Mesure locale du 9 décembre 2026
 
 Mesure ponctuelle dans Chrome, du début de navigation jusqu’à la disponibilité de l’index anatomique complet en mémoire. L’ancienne version (commit `0c111db`) consultait CORA-RDR via un relais local. Le nouveau Viewer lisait le JSON publié sur le serveur statique local. À froid, le délai mesuré passe de 46,4 s à 0,45 s et le nombre de réponses de données de collection de 55 à 1. Les corps de réponses avant compression totalisent respectivement 31,1 Mo et 352 005 octets. Lors d’une deuxième visite dans la même session, les délais mesurés étaient de 22,2 s et 0,10 s. Ces mesures décrivent cet essai local. Refaire la mesure sur l’hébergement Avellana après la bascule.
+
+## Site de test GitHub Pages
+
+Le [Viewer de test](https://blebrun001.github.io/COR-IPHES-viewer/app/index.html) est publié à partir de la branche `test`. Le [workflow GitHub Actions](https://github.com/blebrun001/COR-IPHES-viewer/actions/workflows/catalogue-pages.yml) est planifié depuis la branche par défaut `main`, chaque nuit à 02 h 17 UTC. Pour publier immédiatement une modification de `test`, lancer « Run workflow » en choisissant `main`.
+
+Le job teste le code, génère le catalogue, puis déploie les fichiers statiques. Si la construction échoue, GitHub Pages conserve le déploiement précédent. Le champ `generatedAt` du [catalogue publié](https://blebrun001.github.io/COR-IPHES-viewer/app/public/data/catalogue.json) donne la date UTC des données consultables. Pour tester la 3D depuis Pages, CORA-RDR doit autoriser l’origine `https://blebrun001.github.io` sur les réponses de métadonnées et de téléchargement.
