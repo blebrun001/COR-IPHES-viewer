@@ -63,6 +63,10 @@ export function deriveUberonUrlFromModel(modelInfo) {
     return null;
   }
 
+  if (/^\d{7}$/.test(modelInfo.uberonCode)) {
+    return `https://purl.obolibrary.org/obo/UBERON_${modelInfo.uberonCode}`;
+  }
+
   const collectCandidates = (value) => {
     if (!value || typeof value !== 'string') return [];
     const trimmed = value.trim();
@@ -102,7 +106,7 @@ export function deriveUberonUrlFromModel(modelInfo) {
   for (const candidate of candidates) {
     const code = extractUberonCode(candidate);
     if (code) {
-      return `http://purl.obolibrary.org/obo/UBERON_${code}`;
+      return `https://purl.obolibrary.org/obo/UBERON_${code}`;
     }
   }
 

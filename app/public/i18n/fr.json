@@ -31,6 +31,8 @@
       "about": "À propos du projet"
     },
     "tooltips": {
+      "gbifSearch": "Rechercher cette espèce dans GBIF",
+      "uberonSearch": "Rechercher cet élément dans UBERON",
       "dataset": "Choisir un spécimen pour charger ses modèles",
       "model": "Choisir un élément anatomique à afficher",
       "settings": "Paramètres",

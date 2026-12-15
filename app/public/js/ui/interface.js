@@ -315,6 +315,7 @@ export async function initInterface({
   ].forEach(([element, key, fallback]) => setTooltip(element, key, fallback));
 
   const depsMetadata = {
+    setTooltip,
     translate,
     i18n,
     metadataPanel,

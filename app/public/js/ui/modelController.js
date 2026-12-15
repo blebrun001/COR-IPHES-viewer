@@ -275,6 +275,7 @@ const loadDatasetModels = async (persistentId) => {
     setActiveDatasetIdRef?.(persistentId);
     setComparisonModelAIdRef?.(null);
     setComparisonModelBIdRef?.(null);
+    metadataRef?.updateExternalLinks?.(null);
     setStatusRef('status.loadingModelList');
     if (modelSelectRef) {
       modelSelectRef.disabled = true;
@@ -355,6 +356,8 @@ const loadModel = async (persistentId, modelKey) => {
   try {
     setStatusRef('status.loadingGeometry');
     const entry = await dataClientRef.ensureDatasetPrepared(persistentId);
+    if (!isCurrentModelToken(currentToken)) return;
+    metadataRef?.updateExternalLinks?.(entry?.detail);
     const modelInfo =
       entry?.modelMap && typeof entry.modelMap.get === 'function'
         ? entry.modelMap.get(modelKey)
@@ -397,6 +400,7 @@ const loadModel = async (persistentId, modelKey) => {
     });
 
     const uberonContext = {
+      uberonCode: dataset?.models?.find((model) => model.key === modelKey)?.uberonCode,
       objDirectory: source?.objDirectory,
       directory: modelInfo?.directory || modelInfo?.objEntry?.directory,
       displayName: modelInfo?.displayName || source?.displayName,

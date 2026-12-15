@@ -452,7 +452,18 @@ function renderDatasetMetadataInternal(detail) {
   panel.innerHTML = buildMetadataGroups(sections);
 }
 
-function updateExternalLinksInternal(detail, modelInfo = null) {
+// Do not invent identifiers for specimens or elements lacking a direct record.
+function setResourceLink(link, name, url, searchUrl, setTooltip) {
+  const search = !url && Boolean(searchUrl);
+  const key = name + (search ? 'Search' : '');
+  link.hidden = !url && !searchUrl;
+  link.href = url || searchUrl || '#';
+  link.setAttribute('data-i18n-attr', 'aria-label:sidebar.tooltips.' + key);
+  link.setAttribute('aria-label', translateRef('sidebar.tooltips.' + key, name));
+  setTooltip?.(link, 'sidebar.tooltips.' + key, name);
+}
+
+function updateExternalLinksInternal(detail, modelInfo, setTooltip) {
   const coraLink = coraLinkRef;
   const gbifLink = gbifLinkRef;
   const uberonLink = uberonLinkRef;
@@ -490,25 +501,20 @@ function updateExternalLinksInternal(detail, modelInfo = null) {
     extractFieldValue(darwinBlock, 'dwc:taxonID') ||
     extractFieldValue(darwinBlock, 'taxonID');
 
-  if (taxonId) {
-    const cleanUrl = taxonId.trim();
-    gbifLink.href = cleanUrl.startsWith('http')
-      ? cleanUrl
-      : `https://www.gbif.org/species/${cleanUrl}`;
-    gbifLink.hidden = false;
-  } else {
-    gbifLink.hidden = true;
-  }
+  const id = taxonId?.trim();
+  const species = extractFieldValue(darwinBlock, 'dwcScientificName')?.trim();
+  const speciesKey = id?.match(/^(?:gbif:)?(\d+)$/i)?.[1];
+  const gbifUrl = speciesKey
+    ? `https://www.gbif.org/species/${speciesKey}`
+    : id?.match(/^https?:\/\/(?:www\.)?gbif\.org\/[^\s]+$/i)?.[0];
+  setResourceLink(gbifLink, 'gbif', gbifUrl,
+    species && `https://www.gbif.org/species/search?q=${encodeURIComponent(species)}`, setTooltip);
 
   if (uberonLink) {
-    const derivationFn = deriveUberonUrlFromModelRef;
-    const uberonUrl = typeof derivationFn === 'function' ? derivationFn(modelInfo) : null;
-    if (uberonUrl) {
-      uberonLink.href = uberonUrl;
-      uberonLink.hidden = false;
-    } else {
-      uberonLink.hidden = true;
-    }
+    const url = deriveUberonUrlFromModelRef?.(modelInfo);
+    const term = modelInfo?.displayName?.replaceAll('_', ' ').trim();
+    setResourceLink(uberonLink, 'uberon', url,
+      term && `https://www.ebi.ac.uk/ols4/search?q=${encodeURIComponent(term)}&ontology=uberon`, setTooltip);
   }
 }
 
@@ -544,7 +550,7 @@ export function initMetadata(deps = {}) {
       renderDatasetMetadataInternal(detail, modelInfo);
     },
     updateExternalLinks(detail, modelInfo) {
-      updateExternalLinksInternal(detail, modelInfo);
+      updateExternalLinksInternal(detail, modelInfo, deps.setTooltip);
     },
   };
 }

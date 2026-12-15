@@ -13,10 +13,20 @@
 @media (max-width: 620px) {
   .top-bar, .model-bar { padding: 0 10px; }
   .top-bar__left { gap: 4px; }
-  .project-subtitle, .top-bar__left > svg, #shareModel span { display: none; }
+  .top-bar__logo { height: 38px; }
+  .project-title { white-space: nowrap; font-size: 15px; }
+  .project-subtitle, #shareModel span { display: none; }
   .theme-switch button { padding: 0 7px; gap: 4px; }
   .model-bar strong { max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .viewer-toolbar { width: min(400px, calc(100% - 12px)); bottom: max(12px, env(safe-area-inset-bottom)); }
   .tool-section { flex: 1; min-width: 0; }
   .tool-trigger { flex-direction: column; font-size: clamp(10px, 2.85vw, 12px); gap: 4px; padding: 4px 0; width: 100%; }
+}
+@media (max-width: 460px) {
+  .theme-switch button span { position: absolute; clip-path: inset(50%); }
+  .theme-switch button { width: 34px; justify-content: center; }
+}
+@media (max-width: 340px) {
+  .top-bar__logo { height: 30px; margin-right: 0; }
+  .top-bar { padding: 0 5px; gap: 4px; }
 }
