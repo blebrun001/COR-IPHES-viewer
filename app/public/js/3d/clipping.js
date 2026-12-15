@@ -73,6 +73,7 @@ export function applyClippingMixin(viewerProto) {
       }
     });
     const handleTransformUpdate = () => {
+      this.requestRender();
       this.handleTransformObjectChange();
     };
     transformControls.addEventListener('objectChange', handleTransformUpdate);

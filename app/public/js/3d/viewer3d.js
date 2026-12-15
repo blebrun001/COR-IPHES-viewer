@@ -88,6 +88,13 @@ class Viewer3D {
     this.renderer.localClippingEnabled = false;
     this.renderer.clippingPlanes = [];
 
+    this.frameRequest = null;
+    this.destroyed = false;
+    this.requestRender = this.requestRender.bind(this);
+    this.animate = this.animate.bind(this);
+
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.requestRender);
+
     this.controls = null;
     this.controlsType = null;
 
@@ -103,7 +110,7 @@ class Viewer3D {
     this.textureCache = new Map();
     this.currentModelGroup = null;
     this.currentModelMetadata = null;
-    this.loadToken = null;
+    this.primaryLoad = null;
     this.size = { width: 1, height: 1 };
     this.boundingBox = null;
     this.clipping = null;
@@ -125,6 +132,7 @@ class Viewer3D {
     this.screenshotTransparentBackground = false;
     this.handleThemeChange = () => {
       this.updateBackgroundFromTheme();
+      this.requestRender();
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('themechange', this.handleThemeChange);
@@ -139,8 +147,7 @@ class Viewer3D {
     this.setupRotationGizmo();
     this.applyLightDimState();
     this.applyOrbitMode(true);
-    this.animate = this.animate.bind(this);
-    requestAnimationFrame(this.animate);
+    this.requestRender();
   }
 
   // ---------------------------------------------------------------------------
@@ -168,6 +175,9 @@ class Viewer3D {
       console.log('clear() blocked - comparison mode is active');
       return;
     }
+
+    this.primaryLoad?.abort();
+    this.primaryLoad = null;
 
     console.log('clear() executing - removing all models and labels');
 
@@ -224,7 +234,37 @@ class Viewer3D {
    */
   resetView() {
     if (!this.viewState) return;
+    const camera = this.camera;
+    const controls = this.controls;
+    if (!camera || !controls || typeof requestAnimationFrame !== 'function' ||
+        (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) {
+      this.positionSceneForView();
+      return;
+    }
+    this.cancelViewAnimation?.();
+    const startPosition = camera.position.clone();
+    const startTarget = controls.target.clone();
     this.positionSceneForView();
+    const endPosition = camera.position.clone();
+    const endTarget = controls.target.clone();
+    camera.position.copy(startPosition);
+    controls.target.copy(startTarget);
+    const started = performance.now();
+    const cancel = () => { if (this.viewAnimation) cancelAnimationFrame(this.viewAnimation); this.viewAnimation = null; controls.removeEventListener('start', cancel); this.cancelViewAnimation = null; };
+    this.cancelViewAnimation = cancel;
+    controls.addEventListener('start', cancel);
+    const animate = (now) => {
+      if (this.camera !== camera || this.controls !== controls || !this.viewState) { cancel(); controls.removeEventListener('start', cancel); return; }
+      const t = Math.min(1, (now - started) / 400);
+      const eased = 1 - Math.pow(1 - t, 3);
+      camera.position.lerpVectors(startPosition, endPosition, eased);
+      controls.target.lerpVectors(startTarget, endTarget, eased);
+      controls.update();
+      this.requestRender();
+      if (t < 1) this.viewAnimation = requestAnimationFrame(animate);
+      else cancel();
+    };
+    this.viewAnimation = requestAnimationFrame(animate);
   }
 
   /**
@@ -245,6 +285,7 @@ class Viewer3D {
    * @private Positions cameras, grid, and controls according to viewState.
   */
   positionSceneForView() {
+    this.requestRender();
     if (!this.renderer) return;
 
     if (!this.viewState) {
@@ -302,11 +343,24 @@ class Viewer3D {
    * Cleans up event listeners and renderer resources.
    */
   destroy() {
+    this.destroyed = true;
+    if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest);
+    this.cancelViewAnimation?.();
+    this.controlInput?.abort();
+    this.controls?.dispose();
     if (typeof window !== 'undefined' && this.handleThemeChange) {
       window.removeEventListener('themechange', this.handleThemeChange);
     }
     this.handleThemeChange = null;
+    this.primaryLoad?.abort();
+    this.comparisonLoad?.abort();
     this.disposeScaleReference();
+    this.clipping?.transform?.dispose();
+    this.rotation?.gizmo?.dispose();
+    this.anaglyphEffect?.dispose();
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.requestRender);
+    this.renderer.dispose();
+    this.textureCache.clear();
   }
 
   // ---------------------------------------------------------------------------
@@ -346,6 +400,7 @@ class Viewer3D {
    * @param {unknown} detail - Arbitrary payload.
    */
   emit(event, detail) {
+    this.requestRender();
     const handlers = this.listeners.get(event);
     if (!handlers) return;
     handlers.forEach((handler) => {
@@ -372,6 +427,7 @@ class Viewer3D {
     const safeHeight = Math.max(1, Math.floor(height || 1));
     this.size = { width: safeWidth, height: safeHeight };
     this.renderer.setSize(safeWidth, safeHeight);
+    this.requestRender();
     if (this.anaglyphEffect) {
       this.anaglyphEffect.setSize(safeWidth, safeHeight);
     }
@@ -426,6 +482,7 @@ class Viewer3D {
     const desiredType = this.orbitMode === 'free' ? 'trackball' : 'orbit';
 
     if (force || this.controlsType !== desiredType || !this.controls) {
+      this.controlInput?.abort();
       if (this.controls && typeof this.controls.dispose === 'function') {
         this.controls.dispose();
       }
@@ -461,6 +518,18 @@ class Viewer3D {
         };
       }
 
+      this.controls.addEventListener('change', this.requestRender);
+      this.controls.addEventListener('start', this.requestRender);
+      if (desiredType === 'trackball') {
+        // Trackball consumes pointer and wheel input in update(), including after start.
+        this.controlInput = new AbortController();
+        const options = { passive: true, signal: this.controlInput.signal };
+        const canvas = this.renderer.domElement;
+        canvas.addEventListener('pointermove', (event) => {
+          if (event.buttons || event.pointerType === 'touch') this.requestRender();
+        }, options);
+        canvas.addEventListener('wheel', this.requestRender, options);
+      }
       this.controlsType = desiredType;
     }
 
@@ -527,6 +596,7 @@ class Viewer3D {
     }
     this.orbitMode = mode;
     this.applyOrbitMode();
+    this.requestRender();
     return this.orbitMode;
   }
 
@@ -570,6 +640,7 @@ class Viewer3D {
     }
     this.lightsDimmed = next;
     this.applyLightDimState();
+    this.requestRender();
     return this.lightsDimmed;
   }
 
@@ -611,6 +682,7 @@ class Viewer3D {
       this.anaglyphEffect = null;
     }
 
+    this.requestRender();
     return this.anaglyphEnabled;
   }
 
@@ -658,6 +730,7 @@ class Viewer3D {
     if (this.anaglyphEffect && typeof this.anaglyphEffect.setEyeSeparation === 'function') {
       this.anaglyphEffect.setEyeSeparation(this.anaglyphEyeSeparation);
     }
+    this.requestRender();
     return this.anaglyphEyeSeparation;
   }
 
@@ -686,6 +759,7 @@ class Viewer3D {
     }
     this.texturesEnabled = Boolean(enabled);
     this.applyTexturesToCurrentModel();
+    this.requestRender();
     return this.texturesEnabled;
   }
 
@@ -711,6 +785,7 @@ class Viewer3D {
     }
     this.wireframeEnabled = next;
     this.applyWireframeToCurrentModel();
+    this.requestRender();
     return this.wireframeEnabled;
   }
 
@@ -718,34 +793,38 @@ class Viewer3D {
    * @private Applies the wireframe state to all meshes in the scene.
    */
   applyWireframeToCurrentModel() {
-    if (!this.currentModelGroup) return;
-    this.currentModelGroup.traverse((child) => {
-      if (!child.isMesh) return;
-      if (Array.isArray(child.material)) {
-        child.material.forEach((mat) => {
-          if (mat) {
-            mat.wireframe = this.wireframeEnabled;
-            mat.needsUpdate = true;
-          }
+    for (const group of [this.currentModelGroup, this.comparisonModelB?.group]) {
+      group?.traverse((child) => {
+        if (!child.isMesh) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((material) => {
+          if (!material) return;
+          material.wireframe = this.wireframeEnabled;
+          material.needsUpdate = true;
         });
-      } else if (child.material) {
-        child.material.wireframe = this.wireframeEnabled;
-        child.material.needsUpdate = true;
-      }
-    });
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
   // Render loop
   // ---------------------------------------------------------------------------
 
+  requestRender() {
+    if (this.destroyed || this.frameRequest !== null) return;
+    this.frameRequest = requestAnimationFrame(this.animate);
+  }
+
   /**
-   * @private Animation loop updating controls, labels, and rendering.
+   * @private Updates controls and overlays for a requested frame.
    */
   animate() {
+    // A controls change during update schedules another frame for damping.
+    this.frameRequest = null;
     if (this.controls) {
       this.controls.update();
     }
+    this.camera.updateMatrixWorld();
     this.updateMeasurementLabels();
     this.updateModelLabels();
     if (this.anaglyphEnabled && this.anaglyphEffect) {
@@ -754,7 +833,6 @@ class Viewer3D {
       this.renderer.render(this.scene, this.camera);
     }
     this.renderRotationGizmoOverlay();
-    requestAnimationFrame(this.animate);
   }
 
   // ---------------------------------------------------------------------------
@@ -768,51 +846,26 @@ class Viewer3D {
    */
   disposeGroup(group) {
     if (!group) return;
-    
-    group.traverse((object) => {
-      // Dispose geometry
-      if (object.geometry) {
-        object.geometry.dispose();
-      }
-      
-      // Dispose material(s)
-      if (object.material) {
-        if (Array.isArray(object.material)) {
-          object.material.forEach((material) => {
-            this.disposeMaterial(material);
-          });
-        } else {
-          this.disposeMaterial(object.material);
-        }
-      }
-    });
-  }
 
-  /**
-   * Disposes of a Three.js material and its textures.
-   * @private
-   * @param {THREE.Material} material - The material to dispose.
-   */
-  disposeMaterial(material) {
-    if (!material) return;
-    
-    // Dispose textures
-    if (material.map) material.map.dispose();
-    if (material.lightMap) material.lightMap.dispose();
-    if (material.bumpMap) material.bumpMap.dispose();
-    if (material.normalMap) material.normalMap.dispose();
-    if (material.specularMap) material.specularMap.dispose();
-    if (material.envMap) material.envMap.dispose();
-    if (material.alphaMap) material.alphaMap.dispose();
-    if (material.aoMap) material.aoMap.dispose();
-    if (material.displacementMap) material.displacementMap.dispose();
-    if (material.emissiveMap) material.emissiveMap.dispose();
-    if (material.gradientMap) material.gradientMap.dispose();
-    if (material.metalnessMap) material.metalnessMap.dispose();
-    if (material.roughnessMap) material.roughnessMap.dispose();
-    
-    // Dispose material itself
-    material.dispose();
+    const geometries = new Set();
+    const materials = new Set();
+    group.traverse((object) => {
+      if (object.geometry) geometries.add(object.geometry);
+      const assigned = Array.isArray(object.material) ? object.material : [object.material];
+      assigned.forEach((material) => { if (material) materials.add(material); });
+    });
+
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => {
+      const maps = new Set(Object.values(material.userData.originalMaps || {}));
+      for (const name of ['map', 'lightMap', 'bumpMap', 'normalMap', 'specularMap', 'envMap',
+        'alphaMap', 'aoMap', 'displacementMap', 'emissiveMap', 'gradientMap', 'metalnessMap',
+        'roughnessMap']) {
+        maps.add(material[name]);
+      }
+      maps.forEach((map) => map?.dispose());
+      material.dispose();
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -820,7 +873,7 @@ class Viewer3D {
   // ---------------------------------------------------------------------------
 
   /**
-   * Loads an OBJ model (and related materials/textures) into the scene.
+   * Displays OBJ geometry and starts loading materials in the background.
    *
    * @param {object} source - Descriptor returned by DataverseClient.
    * @returns {Promise<void>}
@@ -830,167 +883,83 @@ class Viewer3D {
       throw new Error('A model source with an objUrl is required');
     }
 
-    const loadToken = Symbol('load');
-    this.loadToken = loadToken;
-    this.emit('loadstart', { source });
     this.clear();
-    this.resetModelRotation();
-
-    const progressState = {
-      obj: 0,
-      mtl: 0,
-      textures: 0,
-      final: 0,
-    };
-    const emitLoadProgress = () => {
-      const percent = Math.round(
-        progressState.obj * 50 + 
-        progressState.mtl * 15 + 
-        progressState.textures * 15 + 
-        progressState.final * 20
-      );
-      this.emit('loadprogress', {
-        loaded: percent,
-        total: 100,
-        percent,
-      });
-    };
-    emitLoadProgress();
+    const load = new AbortController();
+    this.primaryLoad = load;
+    const { signal } = load;
+    this.emit('loadstart', { source });
 
     try {
-      const objText = await this._fetchTextWithProgress(source.objUrl, (ratio) => {
-        progressState.obj = Math.min(Math.max(ratio, 0), 1);
-        emitLoadProgress();
-      });
-      if (this.loadToken !== loadToken) {
-        return;
-      }
-
-      const mtllibRefs = extractMtllibReferences(objText);
-      let materialLibrary = null;
-      if (!mtllibRefs.length) {
-        progressState.mtl = 1;
-        emitLoadProgress();
-      }
-      if (Array.isArray(mtllibRefs) && mtllibRefs.length && source.resolveMaterialLibrary) {
-        for (const ref of mtllibRefs) {
-          const resolved = source.resolveMaterialLibrary(ref, {
-            objDirectory: source.objDirectory,
-          });
-          if (resolved) {
-            materialLibrary = resolved;
-            break;
-          }
-        }
-      }
-
-      if (!materialLibrary && source.defaultMaterialLibrary) {
-        materialLibrary = source.defaultMaterialLibrary;
-      }
-
-      if (!materialLibrary?.url) {
-        progressState.mtl = 1;
-        emitLoadProgress();
-      }
-
-      let parsedMaterialDefs = new Map();
-      let textures = new Map();
-
-      if (materialLibrary?.url) {
-        const mtlText = await this._fetchTextWithProgress(materialLibrary.url, (ratio) => {
-          progressState.mtl = Math.min(Math.max(ratio, 0), 1);
-          emitLoadProgress();
-        });
-        if (this.loadToken !== loadToken) {
-          return;
-        }
-        parsedMaterialDefs = parseMtl(mtlText);
-        progressState.mtl = 1;
-        emitLoadProgress();
-      }
-
-      const { materialDefs, texturesNeeded } = this.prepareMaterialDefinitions(
-        parsedMaterialDefs,
-        source,
-        materialLibrary
+      const { model, materials, libraryReferences } = await this._loadModelGeometry(
+        source, signal, (progress) => this.emit('loadprogress', progress)
       );
-
-      if (texturesNeeded.size) {
-        const textureCount = texturesNeeded.size;
-        let loadedTextures = 0;
-        textures = await this.loadTextures(texturesNeeded, () => {
-          loadedTextures++;
-          progressState.textures = Math.min(loadedTextures / textureCount, 1);
-          emitLoadProgress();
-        });
-        if (this.loadToken !== loadToken) {
-          return;
-        }
-      } else {
-        textures = new Map();
-        progressState.textures = 1;
-        emitLoadProgress();
-      }
-
-      progressState.final = 0.05;
-      emitLoadProgress();
-      
-      const object = this.objLoader.parse(objText);
-      if (this.loadToken !== loadToken) {
+      if (signal.aborted) {
+        this.disposeGroup(model);
         return;
       }
-
-      progressState.final = 0.2;
-      emitLoadProgress();
-
-      const { materialInstances, defaultMaterial } = this.buildMaterialInstances(materialDefs, textures);
-
-      progressState.final = 0.35;
-      emitLoadProgress();
 
       const modelGroup = new THREE.Group();
-
-      this.applyMaterialsToObject(object, materialInstances, defaultMaterial);
-
-      modelGroup.add(object);
-      
-      progressState.final = 0.5;
-      emitLoadProgress();
-      
+      modelGroup.add(model);
       this.centerObjectForView(modelGroup);
-      
-      progressState.final = 0.65;
-      emitLoadProgress();
-      
       this.scene.add(modelGroup);
       this.currentModelGroup = modelGroup;
-      
-      progressState.final = 0.75;
-      emitLoadProgress();
-      
       this.applyModelRotation();
-      
-      progressState.final = 0.85;
-      emitLoadProgress();
-      
-      this.applyTexturesToCurrentModel();
-      this.applyWireframeToCurrentModel();
-      
-      progressState.final = 0.95;
-      emitLoadProgress();
-      
       this.updateScaleReference();
-      
-      progressState.final = 1;
-      emitLoadProgress();
-      if (this.loadToken === loadToken) {
-        this.emit('loadend', { source });
-      }
+      this.emit('loadend', { source });
+
+      void this._loadModelTextures(source, libraryReferences, materials, signal);
     } catch (error) {
-      if (this.loadToken === loadToken) {
-        this.emit('loaderror', { source, error });
-      }
+      if (signal.aborted) return;
+      this.emit('loaderror', { source, error });
       throw error;
+    }
+  }
+
+  async _loadModelGeometry(source, signal, onProgress) {
+    const objText = await this._fetchTextWithProgress(source.objUrl, (ratio) => {
+      if (signal.aborted) return;
+      const percent = Math.round(ratio * 90);
+      onProgress({ loaded: percent, total: 100, percent });
+    }, signal);
+    signal.throwIfAborted();
+
+    const model = this.objLoader.parse(objText);
+    const materials = this.applyPreviewMaterials(model);
+    return { model, materials, libraryReferences: extractMtllibReferences(objText) };
+  }
+
+  async _loadModelTextures(source, libraryReferences, materials, signal) {
+    try {
+      signal.throwIfAborted();
+      let library;
+      for (const reference of libraryReferences) {
+        library = source.resolveMaterialLibrary?.(reference, { objDirectory: source.objDirectory });
+        if (library) break;
+      }
+      library ||= source.defaultMaterialLibrary;
+      if (!library?.url) return;
+
+      const mtlText = await this._fetchTextWithProgress(library.url, undefined, signal);
+      signal.throwIfAborted();
+      const definitions = parseMtl(mtlText);
+      for (const name of definitions.keys()) {
+        if (!materials.has(name)) definitions.delete(name);
+      }
+      const { materialDefs, texturesNeeded } =
+        this.prepareMaterialDefinitions(definitions, source, library);
+
+      await Promise.all(Array.from(texturesNeeded.values(), async (request) => {
+        try {
+          const texture = await this.loadTexture(request, signal);
+          if (signal.aborted) return;
+          this.applyModelTexture(materials, materialDefs, request.cacheKey, texture);
+          this.requestRender();
+        } catch (error) {
+          if (!signal.aborted) console.warn('Failed to load model texture', request.url, error);
+        }
+      }));
+    } catch (error) {
+      if (!signal.aborted) console.warn('Failed to load model materials', error);
     }
   }
 
@@ -1003,10 +972,11 @@ class Viewer3D {
    *
    * @param {string} url - Resource URL to retrieve.
    * @param {(ratio: number) => void} [onProgressRatio] - Optional callback receiving a 0-1 ratio.
+   * @param {AbortSignal} [signal] - Cancels the request and its response body.
    * @returns {Promise<string>} Text content retrieved from the resource.
    */
-  async _fetchTextWithProgress(url, onProgressRatio) {
-    const response = await this.fetchImpl(url);
+  async _fetchTextWithProgress(url, onProgressRatio, signal) {
+    const response = await this.fetchImpl(url, { signal });
     if (!response || !response.ok) {
       const status = response ? response.status : 'unknown';
       throw new Error(`Failed to load resource (${status})`);
@@ -1015,7 +985,7 @@ class Viewer3D {
     const lengthHeader = response.headers ? response.headers.get('content-length') : null;
     const totalBytes = lengthHeader ? Number(lengthHeader) : 0;
 
-    if (!response.body || typeof response.body.getReader !== 'function') {
+    if (!onProgressRatio || !response.body || typeof response.body.getReader !== 'function') {
       const text = await response.text();
       if (typeof onProgressRatio === 'function') {
         onProgressRatio(1);

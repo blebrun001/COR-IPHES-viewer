@@ -41,6 +41,10 @@
   "search": {
     "label": "Cerca",
     "placeholder": "Cerca exemplars o elements anatòmics...",
+    "specimens": "Espècimens",
+    "elements": "Elements anatòmics",
+    "more": "Mostra’n més",
+    "suggestions": "Suggeriments",
     "noResults": "Sense coincidències",
     "tooltips": {
       "input": "Escriu per cercar exemplars, elements anatòmics o taxonomia"
@@ -125,6 +129,8 @@
       "dimLights": "Atenua les llums",
       "exitMeasure": "Surt de la mesura",
       "measure": "Mesura",
+      "share": "Copia l’enllaç del model principal",
+      "undo": "Desfés la darrera mesura",
       "clearMeasurements": "Esborrar mesures",
       "capture": "Capturar",
       "resetView": "Restablir vista",
@@ -143,6 +149,10 @@
       "disableAnaglyph": "Desactivar la vista anaglifa"
     },
     "toolbar": {
+      "navigation": "Navegació",
+      "export": "Exporta",
+      "display": "Visualització",
+      "analysis": "Anàlisi",
       "showMore": "Més controls",
       "showLess": "Menys controls",
       "tooltips": {
@@ -199,6 +209,7 @@
     "screenshotSaved": "Captura desada",
     "catalogueLoadError": "No es pot carregar el catàleg. Feu servir el botó de recàrrega per tornar-ho a provar.",
     "catalogueRefreshError": "No s’ha pogut actualitzar; el catàleg anterior continua disponible.",
+    "linkCopied": "Enllaç del model copiat.",
     "catalogueModelUnavailable": "Aquest model ja no està disponible."
   },
   "taxonomy": {

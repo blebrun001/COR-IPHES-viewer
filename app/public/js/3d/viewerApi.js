@@ -230,7 +230,7 @@ export function createViewerApi(options = {}) {
     },
 
     /**
-     * Loads and displays a primary model in the viewer.
+     * Resolves once the primary geometry is displayed. Textures load in the background.
      *
      * @param {object} source - Descriptor produced by the data layer.
      * @returns {Promise<void>}
@@ -240,7 +240,7 @@ export function createViewerApi(options = {}) {
     },
 
     /**
-     * Presents a secondary model within an active comparison session.
+     * Presents the secondary geometry in comparison mode. Textures load in the background.
      *
      * @param {object} source - Descriptor for the comparison model.
      * @param {object} [metadata] - Optional metadata payload associated with the model.
@@ -740,6 +740,14 @@ export function createViewerApi(options = {}) {
      */
     toggleMeasurementTool() {
       return this.setMeasurementToolActive(!this.isMeasurementToolActive());
+    },
+
+    canUndoMeasurement() {
+      return Boolean(viewer.pendingMeasurement || viewer.measurements?.length);
+    },
+
+    undoMeasurement() {
+      return viewer.undoMeasurement?.() ?? false;
     },
 
     /**

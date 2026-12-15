@@ -1,9 +1,13 @@
 // Builds event handlers that bridge UI controls with viewer behaviors and state.
+import { resolveModel, screenshotName } from './modelLinks.js';
 import {
   setActiveModel as dispatchSetActiveModel,
   setCurrentMetadataDetail as dispatchSetCurrentMetadataDetail,
 } from '../state/actions.js';
 import {
+  selectAllDatasets,
+  selectComparisonModelAId,
+  selectComparisonModelBId,
   selectActiveDatasetId,
   selectActiveDatasetIdForB,
   selectComparisonMode,
@@ -238,6 +242,7 @@ export default function initControllers(deps = {}) {
       if (!modelKey) {
         dispatchSetActiveModel(null);
         if (!selectComparisonMode()) {
+          modelUtilities.invalidatePrimaryModel();
           viewerApi.clearScene?.({ preserveComparison: false });
           setStatus('status.selectModel', 'info');
           const persistentId = datasetSelect?.value ?? '';
@@ -267,6 +272,11 @@ export default function initControllers(deps = {}) {
 
     async handleScreenshotButtonClick() {
       try {
+        const ids = [selectComparisonModelAId()];
+        if (selectComparisonMode()) ids.push(selectComparisonModelBId());
+        const filename = screenshotName(ids.map(id =>
+          id && resolveModel(selectAllDatasets(), id.datasetId, id.modelKey),
+        ));
         const dataUrl = await viewerApi.captureScreenshot?.();
         if (!dataUrl) {
           setStatus('status.screenshotFailed', 'error');
@@ -274,9 +284,8 @@ export default function initControllers(deps = {}) {
         }
 
         const link = documentRef.createElement('a');
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         link.href = dataUrl;
-        link.download = `viewer-capture-${timestamp}.png`;
+        link.download = filename;
         documentRef.body.appendChild(link);
         link.click();
         link.remove();

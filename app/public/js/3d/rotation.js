@@ -27,6 +27,7 @@ export function applyRotationMixin(viewerProto) {
       }
     });
     const handleRotationChange = () => {
+      this.requestRender();
       if (!this.rotation?.enabled || this.rotation.suppressUpdate) {
         return;
       }

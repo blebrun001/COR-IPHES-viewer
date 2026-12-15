@@ -76,7 +76,7 @@ export function formatAnatomicalSearchLabel(elementLabel, specimenLabel, summary
   if (!specimenPart) {
     return base;
   }
-  return `${base} (${specimenPart})`;
+  return `${base} · ${specimenPart}`;
 }
 
 export { extractUberonCode, deriveUberonUrlFromModel, resolveUberonCodeFromModel, formatModelOptionLabel } from '../data/modelLabels.js';
@@ -103,7 +103,6 @@ export function initSearch(deps = {}) {
     escapeHtml,
     setStatus,
     getAllDatasets,
-    setActiveDatasetId,
     i18n,
     appStateAccessors,
     tooltipService,
@@ -330,6 +329,11 @@ export function initSearch(deps = {}) {
       return;
     }
 
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      resetSearchResults();
+      return;
+    }
     const buttons = getResultButtons();
     if (!buttons.length) {
       return;
@@ -434,6 +438,7 @@ export function initSearch(deps = {}) {
     if (candidate.includes(needle)) {
       return true;
     }
+    if (needle.length < 4 || /\d/.test(needle)) return false;
     const lengthGap = Math.abs(candidate.length - needle.length);
     const maxDistance = needle.length > 7 ? 3 : needle.length > 4 ? 2 : 1;
     if (lengthGap > maxDistance) {
@@ -465,15 +470,16 @@ export function initSearch(deps = {}) {
     catalogue.datasets.forEach((dataset) => {
       const specimenSearch = buildSearchTarget([
         dataset.label, formatSpecimenAttributes(dataset.specimenSummary),
+        ...Object.values(dataset.taxonomyPath || {}), dataset.identifier,
       ]);
       nextIndex.specimens.push({
         id: dataset.value, label: dataset.label, summary: dataset.specimenSummary, ...specimenSearch,
       });
       dataset.models.forEach((model) => {
         const term = catalogue.uberonTerms[model.uberonCode];
-        const display = formatAnatomicalSearchLabel(model.displayName, dataset.label, dataset.specimenSummary);
+        const display = formatAnatomicalSearchLabel(model.optionLabel, dataset.label, dataset.specimenSummary);
         const target = buildSearchTarget([
-          model.optionLabel, display, model.displayName, dataset.label,
+          model.optionLabel, display, model.displayName, specimenSearch.searchText,
           term?.label, ...(term?.synonyms || []),
           model.uberonCode ? `uberon ${model.uberonCode}` : null,
         ]);
@@ -501,38 +507,17 @@ export function initSearch(deps = {}) {
     const queryTokens = normalized.split(/\s+/).filter(Boolean);
     const indexSnapshot = selectSearchIndex();
 
-    console.log('\n🔍 Search query:', query, '(normalized:', `${normalized})`);
-    console.log('📊 Search index size:', {
-      specimens: indexSnapshot.specimens.length,
-      elements: indexSnapshot.elements.length,
+    const filter = predicate => ({
+      specimens: indexSnapshot.specimens.filter(predicate),
+      elements: indexSnapshot.elements.filter(predicate),
     });
-
-    const matchingSpecimens = indexSnapshot.specimens.filter((specimen) =>
-      matchesSearchTarget(normalized, queryTokens, specimen),
-    );
-
-    const matchingElements = indexSnapshot.elements.filter((element) =>
-      matchesSearchTarget(normalized, queryTokens, element),
-    );
-
-    console.log('✅ Results found:', {
-      specimens: matchingSpecimens.length,
-      elements: matchingElements.length,
-    });
-    if (matchingElements.length > 0) {
-      console.log(
-        'First 3 matching elements:',
-        matchingElements.slice(0, 3).map((element) => element.display),
-      );
-    }
-
-    return {
-      specimens: matchingSpecimens.slice(0, 20),
-      elements: matchingElements.slice(0, 20),
-    };
+    const direct = filter(item => queryTokens.every(token => item.searchText.includes(token)));
+    if (direct.specimens.length || direct.elements.length) return direct;
+    return filter(item => matchesSearchTarget(normalized, queryTokens, item));
   };
 
   const resetSearchResults = () => {
+    cancelPendingSearch();
     if (!searchResults) {
       return;
     }
@@ -542,8 +527,7 @@ export function initSearch(deps = {}) {
     resultIdCounter = 0;
   };
 
-  const handleSearchResultClick = async (event) => {
-    const { type, id, datasetId, modelKey } = event.currentTarget.dataset;
+  const selectResult = async ({ type, id, datasetId, modelKey }) => {
     const doi = type === 'specimen' ? id : datasetId;
     if (!doi || !datasetSelect) return;
     const selection = ++resultSelection;
@@ -566,148 +550,106 @@ export function initSearch(deps = {}) {
     }
   };
 
-  const renderSearchResults = (results) => {
-    if (!searchResults) {
-      return;
-    }
-
-    const hasResults = results.specimens.length > 0 || results.elements.length > 0;
-    resultIdCounter = 0;
-    if (!hasResults) {
-      const noResultsMessage = escapeHtml(
-        translate ? translate('search.noResults', 'No matches found') : 'No matches found',
-      );
-      searchResults.innerHTML = `<div class="search-no-results">${noResultsMessage}</div>`;
-      setPopupVisibility(true);
-      return;
-    }
-
-    let html = '';
-
-    if (results.specimens.length > 0) {
-      html += '<div class="search-results-section">';
-      results.specimens.forEach((specimen) => {
-        const displayLabel = formatSpecimenLabel(specimen.label, specimen.summary);
-        const buttonId = `search-result-${resultIdCounter += 1}`;
-        html += `<button type="button" id="${buttonId}" class="search-result-item" role="option" aria-selected="false" data-type="specimen" data-id="${escapeHtml(
-          specimen.id,
-        )}">`;
-        html += `<span class="search-result-label"><span>${escapeHtml(displayLabel)}</span></span>`;
-        html += '</button>';
-      });
-      html += '</div>';
-    }
-
-    if (results.elements.length > 0) {
-      html += '<div class="search-results-section">';
-      results.elements.forEach((element) => {
-        const buttonId = `search-result-${resultIdCounter += 1}`;
-        html += `<button type="button" id="${buttonId}" class="search-result-item" role="option" aria-selected="false" data-type="element" data-dataset-id="${escapeHtml(
-          element.datasetId,
-        )}" data-model-key="${escapeHtml(element.modelKey)}">`;
-        html += `<span class="search-result-label"><span>${escapeHtml(element.display)}</span></span>`;
-        html += '</button>';
-      });
-      html += '</div>';
-    }
-
-    searchResults.innerHTML = html;
+  const renderSearchResults = (results, query = '') => {
+    if (!searchResults) return;
+    resetSearchResults();
     setPopupVisibility(true);
-    clearActiveResult();
+    searchResults.scrollTop = 0;
+    const tokens = normalizeSearchValue(query).split(' ').filter(Boolean);
+    const highlight = (label) => {
+      const parts = label.split(/([\p{L}\p{M}\d]+)/u);
+      return parts.map(part => {
+        const safe = escapeHtml(part);
+        return tokens.some(token => normalizeSearchTerm(part).includes(token))
+          ? `<mark>${safe}</mark>` : safe;
+      }).join('');
+    };
 
-    searchResults.querySelectorAll('.search-result-item').forEach((button) => {
-      button.addEventListener('click', handleSearchResultClick);
-    });
+    for (const [category, items] of Object.entries(results)) {
+      if (!items.length) continue;
+      const title = translate('search.' + category, category);
+      const section = documentRef.createElement('div');
+      section.className = 'search-results-section';
+      section.setAttribute('role', 'group');
+      section.setAttribute('aria-label', title);
+      const heading = documentRef.createElement('div');
+      heading.className = 'search-heading';
+      heading.textContent = title + ' (' + items.length + ')';
+      section.append(heading);
+      searchResults.append(section);
 
-    searchResults.querySelectorAll('.search-result-label span').forEach((span) => {
-      const parent = span.parentElement;
-      if (!parent) {
-        span.classList.remove('scrolling');
-        span.style.removeProperty('--scroll-distance');
-        return;
-      }
-      const parentWidth = parent.offsetWidth;
-      const textWidth = span.scrollWidth;
-      const diff = textWidth - parentWidth;
+      const addOption = (label, action) => {
+        const button = documentRef.createElement('button');
+        button.type = 'button';
+        button.id = 'search-result-' + ++resultIdCounter;
+        button.className = 'search-result-item';
+        button.setAttribute('role', 'option');
+        button.setAttribute('aria-selected', 'false');
+        button.innerHTML = '<span class="search-result-label">' + highlight(label) + '</span>';
+        button.addEventListener('click', action);
+        section.append(button);
+        return button;
+      };
 
-      if (diff > 0) {
-        const durationSeconds = Math.min(4, Math.max(1.4, diff / 140 + 1));
-        span.style.setProperty('--scroll-distance', `-${diff}px`);
-        span.style.setProperty('--scroll-duration', `${durationSeconds}s`);
-        span.classList.add('scrolling');
-      } else {
-        span.classList.remove('scrolling');
-        span.style.removeProperty('--scroll-distance');
-        span.style.removeProperty('--scroll-duration');
-      }
-    });
+      let offset = 0;
+      const appendPage = () => {
+        const page = items.slice(offset, offset + 20);
+        for (const item of page) {
+          if (category === 'suggestions') {
+            addOption(item, () => {
+              searchInput.value = item;
+              searchInput.focus();
+              handleSearchInput();
+            });
+          } else if (category === 'specimens') {
+            addOption(formatSpecimenLabel(item.label, item.summary),
+              () => selectResult({ type: 'specimen', id: item.id }));
+          } else {
+            addOption(item.display, () => selectResult({ type: 'element', ...item }));
+          }
+        }
+        offset += page.length;
+        if (offset >= items.length) return;
+        const more = addOption(translate('search.more', 'Show more') + ' · ' + offset + '/' + items.length, () => {
+          const index = getResultButtons().indexOf(more);
+          const focused = more === getActiveElement();
+          more.remove();
+          appendPage();
+          const next = setActiveResult(index);
+          if (focused) next?.focus({ preventScroll: true });
+        });
+        more.classList.add('search-more');
+      };
+      appendPage();
+    }
+    if (!searchResults.childElementCount) {
+      const message = documentRef.createElement('div');
+      message.className = 'search-no-results';
+      message.textContent = translate('search.noResults', 'No matches found');
+      searchResults.append(message);
+    }
   };
 
   const handleSearchInput = () => {
-    cancelPendingSearch();
-    const query = searchInput ? searchInput.value.trim() : '';
-
-    if (!query) {
-      resetSearchResults();
-      return;
-    }
-
-    if (datasetSelect && datasetSelect.value) {
-      datasetSelect.value = '';
-      if (typeof setActiveDatasetId === 'function') {
-        setActiveDatasetId(null);
-      }
-    }
-
-    if (modelSelect) {
-      modelSelect.value = '';
-    }
-
-    const taxonomySupported = selectTaxonomySupported();
-    if (taxonomySupported) {
-      const selectorsMap = selectTaxonomySelectors();
-      if (selectorsMap.size > 0) {
-        selectorsMap.forEach((selector) => {
-          if (selector.value) {
-            selector.value = '';
-          }
-        });
-        const clearedState = new Map(selectTaxonomyState());
-        selectorsMap.forEach((_, key) => {
-          clearedState.set(key, null);
-        });
-        dispatchSetTaxonomyState(clearedState);
-        refreshSpecimenOptions();
-      }
-    }
-
-    const existingTimer = selectSearchDebounceTimer();
-    if (existingTimer) {
-      windowRef.clearTimeout(existingTimer);
-    }
-
+    resetSearchResults();
+    const query = searchInput?.value.trim();
+    if (!query) return;
     const timerId = windowRef.setTimeout(() => {
-      const results = performSearch(query);
-      renderSearchResults(results);
+      renderSearchResults(performSearch(query), query);
     }, 150);
     dispatchSetSearchDebounceTimer(timerId);
   };
 
   const handleSearchInputFocus = () => {
-    if (searchInput && searchInput.value.trim()) {
-      handleSearchInput();
-    }
+    if (searchInput?.value.trim()) return handleSearchInput();
+    const index = selectSearchIndex();
+    const suggestions = ['femur', 'humerus', 'mandible', 'cranium']
+      .filter(term => index.elements.some(item => item.searchText.includes(term)));
+    if (suggestions.length) renderSearchResults({ suggestions });
   };
 
   const handleDocumentClick = (event) => {
-    if (!searchResults || searchResults.hidden) {
-      return;
-    }
-    if (
-      searchInput &&
-      !searchInput.contains(event.target) &&
-      !searchResults.contains(event.target)
-    ) {
+    if (!isSearchEventTarget(event.target) && !event.composedPath?.().includes(searchResults)) {
       resetSearchResults();
     }
   };
@@ -735,8 +677,8 @@ export function initSearch(deps = {}) {
   };
 
   const setTaxonomyCollapsed = (collapsed) => {
-    // Fonction conservée pour compatibilité mais ne fait plus rien
-    // Le taxonomy selector n'est plus repliable
+    taxonomyGroup?.querySelector('.taxonomy-toggle')?.setAttribute('aria-expanded', String(!collapsed));
+    if (taxonomyLevelsContainer) taxonomyLevelsContainer.hidden = collapsed || !selectTaxonomySupported();
   };
 
   const setTaxonomyVisibility = (visible) => {
@@ -745,7 +687,7 @@ export function initSearch(deps = {}) {
       taxonomyGroup.hidden = !visible;
     }
     if (taxonomyLevelsContainer) {
-      taxonomyLevelsContainer.hidden = !visible || !supported;
+      taxonomyLevelsContainer.hidden = !visible || !supported || taxonomyGroup?.querySelector('.taxonomy-toggle')?.getAttribute('aria-expanded') === 'false';
     }
     if (taxonomySelectContainer) {
       taxonomySelectContainer.hidden = !visible;
@@ -889,6 +831,8 @@ export function initSearch(deps = {}) {
         )
         .join('');
 
+    const count = documentRef?.getElementById('specimenCount');
+    if (count) count.textContent = '(' + datasets.length + ')';
     datasetSelect.innerHTML = options;
 
     if (!datasets.length) {
@@ -942,6 +886,11 @@ export function initSearch(deps = {}) {
       refreshTaxonomyFromLevel(0);
     });
 
+    const matching = filterDatasetsByTaxonomy();
+    if (matching.includes(dataset)) {
+      updateSpecimenSelect(matching);
+      datasetSelect.value = dataset.value;
+    }
     const confirmedState = selectTaxonomyState();
     levels.forEach((level) => {
       const select = selectorsMap.get(level.key);
@@ -1050,6 +999,8 @@ export function initSearch(deps = {}) {
   return {
     clearSearchIndex,
     buildSearchIndex,
+    performSearch,
+    selectResult,
     handleSearchInput,
     handleSearchInputFocus,
     handleSearchKeyNavigation,

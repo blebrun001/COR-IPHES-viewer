@@ -15,12 +15,15 @@ export function applyExportMixin(viewerProto) {
         this.renderer.setClearColor(0x000000, 0);
       }
 
-      this.renderer.render(this.scene, this.camera);
-
-      const baseImageDataURL = this.renderer.domElement.toDataURL(mimeType);
-
-      this.scene.background = oldBackground;
-      this.renderer.setClearColor(oldClearColor, oldClearAlpha);
+      let baseImageDataURL;
+      try {
+        this.renderer.render(this.scene, this.camera);
+        baseImageDataURL = this.renderer.domElement.toDataURL(mimeType);
+      } finally {
+        this.scene.background = oldBackground;
+        this.renderer.setClearColor(oldClearColor, oldClearAlpha);
+        this.requestRender();
+      }
 
       const tempCanvas = document.createElement('canvas');
       const ctx = tempCanvas.getContext('2d');

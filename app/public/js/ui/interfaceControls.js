@@ -106,6 +106,7 @@ export function initInterfaceControls({
       : '';
     statusBanner.className = `viewer-status ${lastStatus.type}`;
     statusBanner.textContent = `${baseMessage}${suffix}`;
+
   };
 
   const setStatus = (key, type = 'loading') => {

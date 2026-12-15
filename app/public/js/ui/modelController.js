@@ -151,6 +151,7 @@ const initDatasets = async ({ restoreOnFailure = false } = {}) => {
       if (!isCurrentToken(request)) return;
     }
     displayCatalogue(catalogue);
+    return catalogue;
   } catch (error) {
     console.error('Catalogue loading failed', error);
     if (isCurrentToken(request)) {
@@ -238,6 +239,7 @@ const loadDatasetModelsForComparison = async (persistentId) => {
   } catch (error) {
     if (!isCurrentModelToken(currentToken)) return;
     console.error('Failed to load models for comparison', error);
+    setStatusRef('status.datasetLoadFailure', 'error');
     const errorOption = getEscaped(getTranslate('selector.model.error', 'Loading error'));
     modelSelectRef.innerHTML = `<option value="">${errorOption}</option>`;
     modelSelectRef.disabled = true;
@@ -349,6 +351,7 @@ const loadModel = async (persistentId, modelKey) => {
     return;
   }
 
+  setComparisonModelAIdRef(null);
   try {
     setStatusRef('status.loadingGeometry');
     const entry = await dataClientRef.ensureDatasetPrepared(persistentId);
@@ -408,6 +411,7 @@ const loadModel = async (persistentId, modelKey) => {
 
     metadataRef?.updateExternalLinks?.(detail, uberonContext);
   } catch (error) {
+    if (isCurrentModelToken(currentToken)) setStatusRef('status.modelLoadFailure', 'error');
     console.error(error);
   }
 };
@@ -649,9 +653,13 @@ const loadComparisonModelB = async (datasetId, modelKey) => {
     return;
   }
 
+  const currentToken = incrementModelTokenRef();
+  const isCurrentSelection = () => isCurrentModelToken(currentToken) && getComparisonModeRef();
+
   try {
     const entry = await dataClientRef.ensureDatasetPrepared(datasetId);
     const source = await dataClientRef.createModelSource(datasetId, modelKey);
+    if (!isCurrentSelection()) return;
 
     if (!source || !source.objUrl) {
       throw new Error(`Failed to create model source for ${datasetId}/${modelKey}`);
@@ -683,6 +691,7 @@ const loadComparisonModelB = async (datasetId, modelKey) => {
       specimenName,
       modelName,
     });
+    if (!isCurrentSelection()) return;
 
     const comparisonTargetLoaded =
       typeof viewerApiRef?.hasComparisonTarget === 'function'
@@ -695,22 +704,17 @@ const loadComparisonModelB = async (datasetId, modelKey) => {
       clearStatusRef();
     } else {
       console.error('Model B not present in scene after load attempt');
-      setCustomStatusRef?.(
-        getTranslate('comparison.loadError', 'Failed to load comparison model'),
-        'error',
-      );
+      setStatusRef('status.modelLoadFailure', 'error');
     }
   } catch (error) {
+    if (!isCurrentSelection()) return;
     console.error('Failed to load comparison model', error);
     const hasModel =
       typeof viewerApiRef?.hasComparisonTarget === 'function'
         ? viewerApiRef.hasComparisonTarget()
         : false;
     if (!hasModel) {
-      setCustomStatusRef?.(
-        getTranslate('comparison.loadError', 'Failed to load comparison model'),
-        'error',
-      );
+      setStatusRef('status.modelLoadFailure', 'error');
     } else {
       console.warn(
         'Non-critical error during comparison model load, but model B is present:',

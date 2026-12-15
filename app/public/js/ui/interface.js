@@ -2,6 +2,8 @@
  * Orchestrates the UI layer: dataset/model selectors, metadata rendering,
  * viewer controls, and localisation glue code.
  */
+import { subscribe } from '../state/store.js';
+import { modelUrl, resolveModel } from './modelLinks.js';
 import { DataverseClient } from '../data/dataverseClient.js';
 import { i18n } from '../i18n/translator.js';
 import initControllers from './controllers.js';
@@ -626,6 +628,10 @@ export async function initInterface({
   const taxonomyGroup = documentRef.getElementById('taxonomyGroup');
 
   const modelUtilities = {
+    invalidatePrimaryModel() {
+      incrementModelToken();
+      setComparisonModelAId(null);
+    },
     loadDatasetModels: (...args) => loadDatasetModelsDelegate(...args),
     loadDatasetModelsForComparison: (...args) => loadDatasetModelsForComparisonDelegate(...args),
     loadModel: (...args) => loadModelDelegate(...args),
@@ -688,9 +694,6 @@ export async function initInterface({
     escapeHtml: escapeHtml,
     setStatus,
     getAllDatasets: () => getAllDatasets(),
-    setActiveDatasetId: (value) => {
-      setActiveDatasetId(value ?? null);
-    },
     i18n,
     appStateAccessors: searchStateAccessors,
     tooltipService: tooltips,
@@ -913,7 +916,49 @@ export async function initInterface({
     }
   };
 
+  const shareButton = documentRef.getElementById('shareModel');
+  const undoButton = documentRef.getElementById('undoMeasurement');
+  const currentModel = () => {
+    const id = getComparisonModelAId();
+    return id && resolveModel(getAllDatasets(), id.datasetId, id.modelKey);
+  };
+  const syncShare = () => {
+    if (shareButton) shareButton.disabled = !currentModel();
+  };
+  const unsubscribeShare = subscribe(syncShare);
+  const copyModelLink = async () => {
+    const model = currentModel();
+    if (!model) return;
+    const url = modelUrl(windowRef.location.href, model);
+    try {
+      await windowRef.navigator.clipboard.writeText(url);
+      setStatus('status.linkCopied', 'info');
+    } catch {
+      windowRef.prompt(translate('viewer.buttons.share', 'Copy model link'), url);
+    }
+  };
+
+  const syncMeasurements = () => {
+    const disabled = !viewerApi.canUndoMeasurement?.();
+    if (undoButton) undoButton.disabled = disabled;
+    if (clearMeasurementsButton) clearMeasurementsButton.disabled = disabled;
+  };
+  const handleUndo = (event) => {
+    if (event.defaultPrevented || event.shiftKey || event.altKey || !(event.metaKey || event.ctrlKey)
+      || event.key?.toLowerCase() !== 'z' || event.target?.isContentEditable
+      || event.target?.closest?.('input, textarea, select, dialog')) return;
+    if (viewerApi.undoMeasurement?.()) event.preventDefault();
+  };
+
   const registerEventHandlers = () => {
+    shareButton?.addEventListener('click', copyModelLink);
+    undoButton?.addEventListener('click', () => viewerApi.undoMeasurement?.());
+    documentRef.addEventListener('keydown', handleUndo);
+    for (const event of ['measurementchange', 'measurementadd', 'measurementscleared']) {
+      bindViewerEvent(event, syncMeasurements);
+    }
+    syncMeasurements();
+    syncShare();
     if (rotationGizmoButton) {
       rotationGizmoButton.addEventListener('click', controllers.handleRotationGizmoButtonClick);
     }
@@ -1080,9 +1125,57 @@ export async function initInterface({
     refreshLanguageDependentUI();
   });
 
+  const preferenceKey = 'cor-iphes-viewer.display.v1';
+  const taxonomyToggle = documentRef.getElementById('taxonomyToggle');
+  const savePreferences = () => {
+    try {
+      windowRef.localStorage.setItem(preferenceKey, JSON.stringify({
+        projection: viewerApi.getProjectionMode?.(), orbit: viewerApi.getOrbitMode?.(),
+        textures: viewerApi.areTexturesVisible?.(), wireframe: viewerApi.isWireframeActive?.(),
+        dimmed: viewerApi.areLightsDimmed?.(), anaglyph: viewerApi.isAnaglyphEnabled?.(),
+        scale: viewerApi.isScaleReferenceVisible?.(),
+        taxonomyCollapsed: taxonomyToggle?.getAttribute('aria-expanded') === 'false',
+      }));
+    } catch (error) { console.warn('Unable to save display preferences', error); }
+  };
+  try {
+    const prefs = JSON.parse(windowRef.localStorage.getItem(preferenceKey) || '{}');
+    if (['perspective', 'orthographic'].includes(prefs.projection)) viewerApi.setProjectionMode?.(prefs.projection, { refocus: false });
+    if (['upright', 'free'].includes(prefs.orbit)) viewerApi.setOrbitMode?.(prefs.orbit);
+    if (typeof prefs.textures === 'boolean') viewerApi.setTexturesVisibility?.(prefs.textures);
+    if (typeof prefs.wireframe === 'boolean') viewerApi.setWireframeActive?.(prefs.wireframe);
+    if (typeof prefs.dimmed === 'boolean') viewerApi.setLightsDimmed?.(prefs.dimmed);
+    if (typeof prefs.anaglyph === 'boolean') viewerApi.setAnaglyphEnabled?.(prefs.anaglyph);
+    if (typeof prefs.scale === 'boolean') viewerApi.setScaleReferenceVisible?.(prefs.scale);
+    if (typeof prefs.taxonomyCollapsed === 'boolean') searchHandlers.setTaxonomyCollapsed(prefs.taxonomyCollapsed);
+  } catch (error) { console.warn('Unable to restore display preferences', error); }
+  taxonomyToggle?.addEventListener('click', () => {
+    searchHandlers.setTaxonomyCollapsed(taxonomyToggle.getAttribute('aria-expanded') === 'true');
+    savePreferences();
+  });
   refreshLanguageDependentUI();
-  modelController.initDatasets();
   registerEventHandlers();
+  [toggleTexturesButton, wireframeButton, lightingButton, anaglyphButton, scaleReferenceButton,
+    ...projectionModeButtons.map(item => item.button), ...orbitModeButtons.map(item => item.button),
+    resetInterfaceButton].forEach(button => button?.addEventListener('click', () => {
+      if (button === resetInterfaceButton) { windowRef.setTimeout(savePreferences, 0); }
+      else savePreferences();
+    }));
+  updateTextureToggleButton(); updateWireframeButton(); updateLightingButton();
+  updateAnaglyphButton(); updateScaleReferenceButton();
+  modelController.initDatasets().then(catalogue => {
+    if (!catalogue) return;
+    const params = new URLSearchParams(windowRef.location?.search);
+    if (!params.has('dataset') && !params.has('model')) return;
+    const target = resolveModel(catalogue.datasets, params.get('dataset'), params.get('model'));
+    if (!target) {
+      setStatus('status.catalogueModelUnavailable', 'error');
+      return;
+    }
+    return searchHandlers.selectResult({
+      type: 'element', datasetId: target.dataset.value, modelKey: target.model.key,
+    });
+  });
   updateRotationGizmoButton();
   updateProjectionButtons();
   updateOrbitModeButtons();
@@ -1090,6 +1183,9 @@ export async function initInterface({
 
   return {
     destroy() {
+      unsubscribeShare();
+      documentRef.removeEventListener('keydown', handleUndo);
+      shareButton?.removeEventListener('click', copyModelLink);
       windowRef.removeEventListener('resize', resizeViewer);
       documentRef.removeEventListener('fullscreenchange', handleDocumentFullscreenChange);
       documentRef.removeEventListener('webkitfullscreenchange', handleDocumentFullscreenChange);

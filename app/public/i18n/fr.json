@@ -41,6 +41,10 @@
   "search": {
     "label": "Recherche",
     "placeholder": "Rechercher des spécimens ou des éléments anatomiques...",
+    "specimens": "Spécimens",
+    "elements": "Éléments anatomiques",
+    "more": "Voir plus",
+    "suggestions": "Suggestions",
     "noResults": "Aucun résultat",
     "tooltips": {
       "input": "Saisissez pour rechercher des spécimens, éléments anatomiques ou taxons"
@@ -125,6 +129,8 @@
       "dimLights": "Atténuer les lumières",
       "exitMeasure": "Quitter la mesure",
       "measure": "Mesurer",
+      "share": "Copier le lien du modèle principal",
+      "undo": "Annuler la dernière mesure",
       "clearMeasurements": "Effacer les mesures",
       "capture": "Capturer",
       "resetView": "Réinitialiser la vue",
@@ -143,6 +149,10 @@
       "disableAnaglyph": "Désactiver la vue anaglyphe"
     },
     "toolbar": {
+      "navigation": "Navigation",
+      "export": "Export",
+      "display": "Affichage",
+      "analysis": "Analyse",
       "showMore": "Plus de contrôles",
       "showLess": "Moins de contrôles",
       "tooltips": {
@@ -199,6 +209,7 @@
     "screenshotSaved": "Capture enregistrée",
     "catalogueLoadError": "Impossible de charger le catalogue. Utilisez le bouton de rechargement pour réessayer.",
     "catalogueRefreshError": "Actualisation impossible ; le catalogue précédent reste disponible.",
+    "linkCopied": "Lien du modèle copié.",
     "catalogueModelUnavailable": "Ce modèle n’est plus disponible."
   },
   "taxonomy": {

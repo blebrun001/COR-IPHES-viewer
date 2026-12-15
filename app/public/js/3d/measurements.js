@@ -121,6 +121,7 @@ export function applyMeasurementsMixin(viewerProto) {
         start: point.clone(),
         startMarker,
       };
+      this.emit('measurementchange');
       return;
     }
 
@@ -134,35 +135,30 @@ export function applyMeasurementsMixin(viewerProto) {
     this.createMeasurement(startPoint, point, startMarker);
   };
 
+  function removeMeasurement(group, measurement) {
+    for (const object of [measurement.line, measurement.startMarker, measurement.endMarker]) {
+      if (!object) continue;
+      group.remove(object);
+      object.geometry?.dispose();
+    }
+    measurement.labelEl?.remove();
+  }
+
+  viewerProto.undoMeasurement = function undoMeasurement() {
+    if (this.pendingMeasurement) {
+      this.cancelPendingMeasurement();
+      return true;
+    }
+    const measurement = this.measurements.pop();
+    if (!measurement) return false;
+    removeMeasurement(this.measureGroup, measurement);
+    this.emit('measurementchange');
+    return true;
+  };
+
   viewerProto.clearMeasurements = function clearMeasurements() {
     this.cancelPendingMeasurement();
-
-    if (this.measurements.length) {
-      this.measurements.forEach((measurement) => {
-        if (measurement.line) {
-          this.measureGroup.remove(measurement.line);
-          if (measurement.line.geometry) {
-            measurement.line.geometry.dispose();
-          }
-        }
-        if (measurement.startMarker) {
-          this.measureGroup.remove(measurement.startMarker);
-          if (measurement.startMarker.geometry) {
-            measurement.startMarker.geometry.dispose();
-          }
-        }
-        if (measurement.endMarker) {
-          this.measureGroup.remove(measurement.endMarker);
-          if (measurement.endMarker.geometry) {
-            measurement.endMarker.geometry.dispose();
-          }
-        }
-        if (measurement.labelEl && measurement.labelEl.parentElement) {
-          measurement.labelEl.remove();
-        }
-      });
-    }
-
+    this.measurements.forEach(measurement => removeMeasurement(this.measureGroup, measurement));
     this.measurements = [];
     if (this.measureOverlay) {
       this.measureOverlay.innerHTML = '';
@@ -219,6 +215,7 @@ export function applyMeasurementsMixin(viewerProto) {
       }
     }
     this.pendingMeasurement = null;
+    this.emit('measurementchange');
   };
 
   viewerProto.pickMeasurementPoint = function pickMeasurementPoint(event) {

@@ -41,6 +41,10 @@
   "search": {
     "label": "Search",
     "placeholder": "Search specimens or anatomical elements...",
+    "specimens": "Specimens",
+    "elements": "Anatomical elements",
+    "more": "Show more",
+    "suggestions": "Suggestions",
     "noResults": "No matches found",
     "tooltips": {
       "input": "Type to search specimens, anatomical elements, or taxonomy"
@@ -125,6 +129,8 @@
       "dimLights": "Dim Lights",
       "exitMeasure": "Exit Measure",
       "measure": "Measure",
+      "share": "Copy primary model link",
+      "undo": "Undo last measurement",
       "clearMeasurements": "Clear Measurements",
       "capture": "Capture",
       "resetView": "Reset View",
@@ -143,6 +149,10 @@
       "disableAnaglyph": "Disable anaglyph view"
     },
     "toolbar": {
+      "navigation": "Navigation",
+      "export": "Export",
+      "display": "Display",
+      "analysis": "Analysis",
       "showMore": "More controls",
       "showLess": "Fewer controls",
       "tooltips": {
@@ -199,6 +209,7 @@
     "screenshotSaved": "Screenshot saved",
     "catalogueLoadError": "Unable to load the catalogue. Use the reload button to retry.",
     "catalogueRefreshError": "Refresh failed; the previous catalogue remains available.",
+    "linkCopied": "Model link copied.",
     "catalogueModelUnavailable": "This model is no longer available."
   },
   "taxonomy": {

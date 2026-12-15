@@ -35,6 +35,7 @@
         <div class="top-bar__right">
         <img
           src="./public/ressources/iphes.png"
+          data-dark-src="./public/ressources/ipheslight.png"
           alt="IPHES-CERCA logo"
           data-i18n-attr="alt:about.logos.iphesAlt"
           class="top-bar__logo"
@@ -60,7 +61,7 @@
                 <div id="searchResults" class="search-results" hidden></div>
               </div>
               <div class="selector-group taxonomy-group" id="taxonomyGroup">
-                <div class="taxonomy-heading" data-i18n="sidebar.taxonomyHeading">Taxonomy</div>
+                <button type="button" class="taxonomy-toggle taxonomy-heading" id="taxonomyToggle" aria-controls="taxonomyLevels" aria-expanded="true"><span data-i18n="sidebar.taxonomyHeading">Taxonomy</span><span class="taxonomy-toggle__icon" aria-hidden="true">▾</span></button>
                 <div
                   id="taxonomySelectors"
                   class="taxonomy-selectors"
@@ -68,7 +69,7 @@
                 >
                   <div id="taxonomyLevels" class="taxonomy-levels"></div>
                   <div class="selector-group">
-                    <label for="datasetSelect" data-i18n="sidebar.datasetLabel">Specimen</label>
+                    <label for="datasetSelect"><span data-i18n="sidebar.datasetLabel">Specimen</span> <span id="specimenCount"></span></label>
                     <select id="datasetSelect" class="select">
                       <option value="" data-i18n="sidebar.datasetLoadingOption">Loading datasets...</option>
                     </select>
@@ -192,7 +193,8 @@
           <div id="viewerToolbar" class="viewer-toolbar" data-collapsed="true">
             <div class="viewer-toolbar__inner">
               <div class="viewer-toolbar__group viewer-toolbar__group--primary">
-                <div class="toolbar-buttons toolbar-buttons--primary">
+                <div class="toolbar-buttons toolbar-buttons--primary" role="group" aria-labelledby="navigationTitle">
+                  <span class="toolbar-heading" id="navigationTitle" data-i18n="viewer.toolbar.navigation"></span>
               <div
                 class="viewer-toolbar__button-group viewer-toolbar__button-group--projection"
                 role="group"
@@ -250,14 +252,6 @@
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">restart_alt</span>
                   </button>
                   <button
-                    id="captureScreenshot"
-                    type="button"
-                    class="btn btn-square viewer-toolbar__button"
-                    data-i18n-attr="aria-label:viewer.buttons.capture,data-tooltip:viewer.buttons.capture"
-                  >
-                    <span aria-hidden="true" class="material-icons viewer-toolbar__icon">photo_camera</span>
-                  </button>
-                  <button
                     id="toggleFullscreen"
                     type="button"
                     class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
@@ -267,9 +261,30 @@
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">fullscreen</span>
                   </button>
                 </div>
+                <div class="toolbar-buttons toolbar-buttons--primary" role="group" aria-labelledby="exportTitle">
+                  <span class="toolbar-heading" id="exportTitle" data-i18n="viewer.toolbar.export"></span>
+                  <button
+                    id="captureScreenshot"
+                    type="button"
+                    class="btn btn-square viewer-toolbar__button"
+                    data-i18n-attr="aria-label:viewer.buttons.capture,data-tooltip:viewer.buttons.capture"
+                  >
+                    <span aria-hidden="true" class="material-icons viewer-toolbar__icon">photo_camera</span>
+                  </button>
+                  <button
+                    id="shareModel"
+                    type="button"
+                    class="btn btn-square viewer-toolbar__button"
+                    data-i18n-attr="aria-label:viewer.buttons.share,data-tooltip:viewer.buttons.share"
+                    disabled
+                  >
+                    <span aria-hidden="true" class="material-icons viewer-toolbar__icon">link</span>
+                  </button>
+                </div>
               </div>
               <div class="viewer-toolbar__group viewer-toolbar__group--secondary" id="viewerToolbarSecondary">
-                <div class="toolbar-buttons toolbar-buttons--secondary">
+                <div class="toolbar-buttons toolbar-buttons--secondary" role="group" aria-labelledby="displayTitle">
+                  <span class="toolbar-heading" id="displayTitle" data-i18n="viewer.toolbar.display"></span>
                   <button
                     id="toggleRotationGizmo"
                     type="button"
@@ -313,6 +328,9 @@
                   >
                     <span aria-hidden="true" class="material-symbols-outlined">eyeglasses_2</span>
                   </button>
+                </div>
+                <div class="toolbar-buttons toolbar-buttons--secondary" role="group" aria-labelledby="analysisTitle">
+                  <span class="toolbar-heading" id="analysisTitle" data-i18n="viewer.toolbar.analysis"></span>
                   <button
                     id="toggleMeasure"
                     type="button"
@@ -320,6 +338,15 @@
                     data-i18n-attr="aria-label:viewer.buttons.measure,data-tooltip:viewer.buttons.measure"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">straighten</span>
+                  </button>
+                  <button
+                    id="undoMeasurement"
+                    type="button"
+                    class="btn btn-square viewer-toolbar__button"
+                    data-i18n-attr="aria-label:viewer.buttons.undo,data-tooltip:viewer.buttons.undo"
+                    disabled
+                  >
+                    <span aria-hidden="true" class="material-icons viewer-toolbar__icon">undo</span>
                   </button>
                   <button
                     id="clearMeasurements"
@@ -361,7 +388,6 @@
                     id="toggleScaleReference"
                     type="button"
                     class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
-                    data-i18n-attr="aria-label:viewer.buttons.enableScaleReference,data-tooltip:viewer.buttons.scaleReferenceTooltip"
                     data-i18n-attr="aria-label:viewer.buttons.enableScaleReference,data-tooltip:viewer.buttons.scaleReferenceTooltip"
                     aria-pressed="false"
                   >

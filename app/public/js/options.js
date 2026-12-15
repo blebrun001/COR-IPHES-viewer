@@ -38,10 +38,34 @@ const themes = [
   'winter', 'dim', 'nord', 'sunset', 'caramellatte', 'abyss', 'silk',
 ];
 const themeSelect = document.getElementById('themeSelect');
+const header = document.querySelector('.top-bar');
+const headerLogo = header?.querySelector('.top-bar__logo');
+const whiteLogoSrc = headerLogo?.getAttribute('src');
+
+function updateHeaderLogo() {
+  if (!headerLogo) return;
+
+  // Sample the rendered CSS color in sRGB, including colors declared in OKLCH.
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.fillStyle = getComputedStyle(header).backgroundColor;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = Array.from(context.getImageData(0, 0, 1, 1).data, (channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const logoSrc = whiteContrast < 4.5 ? headerLogo.dataset.darkSrc : whiteLogoSrc;
+  if (headerLogo.getAttribute('src') !== logoSrc) headerLogo.src = logoSrc;
+}
 
 function applyTheme(value) {
   const theme = themes.includes(value) ? value : DEFAULT_THEME;
   document.documentElement.dataset.theme = theme;
+  updateHeaderLogo();
   if (themeSelect) themeSelect.value = theme;
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
 }

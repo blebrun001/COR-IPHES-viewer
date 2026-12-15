@@ -21,7 +21,7 @@
 
 /* Primary selector appearance used across dropdowns and action buttons. */
 .selector-group select,
-.selector-group button:not(.taxonomy-toggle) {
+.selector-group button:not(.taxonomy-toggle, .search-result-item) {
   appearance: none;
   padding: 0.65rem 0.85rem;
   border-radius: 0.65rem;
@@ -144,40 +144,36 @@
   color: var(--color-text-primary);
 }
 
-/* Truncated label can scroll horizontally to expose long names. */
 .search-result-label {
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  position: relative;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 
-.search-result-label span {
-  display: inline-block;
-  transform: translateX(0);
-  will-change: transform;
-  animation: none;
+.search-heading {
+  background: var(--color-neutral);
+  color: var(--color-neutral-content);
+  padding: 0.45rem 0.75rem;
+  font-size: var(--font-xs);
+  font-weight: 700;
 }
 
-.search-result-item:hover .search-result-label span.scrolling,
-.search-result-item:focus .search-result-label span.scrolling {
-  animation: search-result-scroll var(--scroll-duration, 1.8s) linear forwards;
+.search-results button.search-result-item {
+  height: auto;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
 }
 
-.search-result-item:not(:hover):not(:focus) .search-result-label span {
-  animation: none;
-  transform: translateX(0);
+.search-results button.search-more {
+  justify-content: center;
+  font-weight: 700;
 }
 
-@keyframes search-result-scroll {
-  0%,
-  10% {
-    transform: translateX(0);
-  }
-  90%,
-  100% {
-    transform: translateX(var(--scroll-distance, 0));
-  }
+.search-result-label mark {
+  color: inherit;
+  background: transparent;
+  font-weight: 800;
+  text-decoration: underline;
 }
 
 .search-no-results {
@@ -196,7 +192,7 @@
 }
 
 /* Action buttons share height with dropdowns for visual harmony. */
-.selector-group button:not(.taxonomy-toggle) {
+.selector-group button:not(.taxonomy-toggle, .search-result-item) {
   cursor: pointer;
   background: var(--color-accent);
   border: 1px solid var(--color-border);
@@ -331,3 +327,13 @@
   border-color: var(--color-accent);
   box-shadow: 0 0 0 0.1875rem var(--color-accent);
 }
+
+.taxonomy-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 0; border: 0; background: transparent;
+  color: var(--color-text-muted); cursor: pointer; text-align: left;
+}
+.taxonomy-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.taxonomy-toggle__icon { transition: transform 0.2s ease; }
+.taxonomy-toggle[aria-expanded='false'] .taxonomy-toggle__icon { transform: rotate(-90deg); }
+.taxonomy-levels[hidden] { display: none; }

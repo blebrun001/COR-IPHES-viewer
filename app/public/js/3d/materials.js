@@ -140,21 +140,6 @@ export function parseMtl(content) {
   return materials;
 }
 
-export function cloneMaterial(source) {
-  const clone = source.clone();
-  clone.userData = Object.assign({}, source.userData || {});
-  if (source.userData?.originalMaps) {
-    clone.userData.originalMaps = Object.assign({}, source.userData.originalMaps);
-  }
-  if (source.userData?.baseColor) {
-    clone.userData.baseColor = source.userData.baseColor.clone();
-  }
-  if (source.userData?.baseRoughness !== undefined) {
-    clone.userData.baseRoughness = source.userData.baseRoughness;
-  }
-  return clone;
-}
-
 export function applyMaterialTextures(material, texturesEnabled) {
   if (!material) return;
   const original = material.userData && material.userData.originalMaps;
@@ -237,60 +222,40 @@ export function applyTextureSpec(descriptor, texture, material) {
 }
 
 export function applyMaterialsMixin(viewerProto) {
-  // Pure helpers: CSS colors, MTL parsing, texture descriptor parsing.
+  viewerProto.loadTexture = async function loadTexture(request, signal) {
+    const cacheKey = JSON.stringify([request.cacheKey, request.colorSpace]);
+    const cached = this.textureCache.get(cacheKey);
+    if (cached) return cached;
 
-  // Manage texture cache entries and batch asynchronous loads.
-  viewerProto.loadTextures = async function loadTextures(requestsMap, onProgress) {
-    const result = new Map();
-    const requests = Array.from(requestsMap.values());
-    if (!requests.length) {
-      return result;
+    const response = await this.fetchImpl(request.url, { signal });
+    if (!response.ok) throw new Error(`Texture request failed (${response.status})`);
+    const blob = await response.blob();
+    signal.throwIfAborted();
+
+    const url = URL.createObjectURL(blob);
+    try {
+      const texture = await this.textureLoader.loadAsync(url);
+      if (signal.aborted) {
+        texture.dispose();
+        signal.throwIfAborted();
+      }
+      texture.colorSpace = request.colorSpace;
+      texture.anisotropy = 8;
+      this.textureCache.set(cacheKey, texture);
+      return texture;
+    } finally {
+      URL.revokeObjectURL(url);
     }
-
-    await Promise.all(
-      requests.map(async (request) => {
-        const cacheKey = request.cacheKey;
-        if (this.textureCache.has(cacheKey)) {
-          const cached = this.textureCache.get(cacheKey);
-          result.set(cacheKey, cached);
-          if (typeof onProgress === 'function') {
-            onProgress();
-          }
-          return;
-        }
-        try {
-          const texture = await this.textureLoader.loadAsync(request.url);
-          texture.colorSpace = request.colorSpace;
-          texture.anisotropy = 8;
-          this.textureCache.set(cacheKey, texture);
-          result.set(cacheKey, texture);
-          if (typeof onProgress === 'function') {
-            onProgress();
-          }
-        } catch (error) {
-          console.warn(`Failed to load texture ${request.url}`, error);
-          if (typeof onProgress === 'function') {
-            onProgress();
-          }
-        }
-      })
-    );
-
-    return result;
   };
 
-  // Apply texture enablement to materials within the active model.
   viewerProto.applyTexturesToCurrentModel = function applyTexturesToCurrentModel() {
-    if (!this.currentModelGroup) return;
-    this.currentModelGroup.traverse((child) => {
-      if (!child.isMesh) return;
-      const mats = child.material;
-      if (Array.isArray(mats)) {
-        mats.forEach((mat) => ensureMaterialTextureState(mat, this.texturesEnabled));
-      } else {
-        ensureMaterialTextureState(mats, this.texturesEnabled);
-      }
-    });
+    for (const group of [this.currentModelGroup, this.comparisonModelB?.group]) {
+      group?.traverse((child) => {
+        if (!child.isMesh) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((material) => ensureMaterialTextureState(material, this.texturesEnabled));
+      });
+    }
   };
 
   // Prepare material definitions and enumerate required textures for the current model.
@@ -341,116 +306,66 @@ export function applyMaterialsMixin(viewerProto) {
     return { materialDefs: prepared, texturesNeeded };
   };
 
-  viewerProto.buildMaterialInstances = function buildMaterialInstances(materialDefs, textures) {
-    const textureMap = textures || new Map();
-    const materialInstances = new Map();
+  viewerProto.applyPreviewMaterials = function applyPreviewMaterials(object) {
+    const materials = new Map();
+    const originalMaterials = new Set();
 
-    const buildMaterial = (name, def) => {
-      const baseColor = new THREE.Color(0xff9300);
-      const descriptor = def?.descriptor || {};
-
-      const material = new THREE.MeshStandardMaterial({
-        color: baseColor.clone(),
-        metalness: 0.0,
-        roughness: 1.0,
-      });
-
-      material.userData = Object.assign({}, material.userData || {});
-      material.userData.baseColor = baseColor.clone();
-      material.userData.baseRoughness = material.roughness;
-
-      const assignTexture = (kind, apply) => {
-        const info = descriptor[kind];
-        if (!info) return;
-        const texture = textureMap.get(info.cacheKey);
-        if (!texture) return;
-        applyTextureSpec(info, texture, material);
-        apply(texture);
-      };
-
-      assignTexture('diffuse', (texture) => {
-        material.map = texture;
-        material.color.set(0xffffff);
-      });
-
-      assignTexture('roughness', (texture) => {
-        material.roughnessMap = texture;
-      });
-
-      assignTexture('ao', (texture) => {
-        material.aoMap = texture;
-        material.aoMapIntensity = 1.0;
-      });
-
-      assignTexture('normal', (texture) => {
-        material.normalMap = texture;
-        if (!material.normalScale) {
-          material.normalScale = new THREE.Vector2(1, 1);
-        }
-      });
-
-      material.userData.originalMaps = material.userData.originalMaps || {
-        map: material.map || null,
-        roughnessMap: material.roughnessMap || null,
-        aoMap: material.aoMap || null,
-        normalMap: material.normalMap || null,
-      };
-
-      material.name = name;
-      ensureMaterialTextureState(material, this.texturesEnabled);
-      return material;
-    };
-
-    if (materialDefs && materialDefs.size) {
-      materialDefs.forEach((def, name) => {
-        materialInstances.set(name, buildMaterial(name, def));
-      });
-    }
-
-    const defaultMaterial = buildMaterial('default', {});
-    return { materialInstances, defaultMaterial };
-  };
-
-  viewerProto.applyMaterialsToObject = function applyMaterialsToObject(object, materialInstances, defaultMaterial) {
-    if (!object) return;
-    const instances = materialInstances || new Map();
-    const fallback = defaultMaterial || new THREE.MeshStandardMaterial({ color: 0xff9300 });
-
-    const applyMaterial = (mat) => {
-      if (!mat) return mat;
-      ensureMaterialTextureState(mat, this.texturesEnabled);
-      mat.wireframe = this.wireframeEnabled;
-      mat.needsUpdate = true;
-      return mat;
+    const previewMaterial = (original) => {
+      if (original) originalMaterials.add(original);
+      const name = original?.name || '';
+      if (!materials.has(name)) {
+        const baseColor = new THREE.Color(0xff9300);
+        const material = new THREE.MeshStandardMaterial({
+          name,
+          color: baseColor,
+          roughness: 1,
+          wireframe: this.wireframeEnabled,
+        });
+        material.userData.baseColor = baseColor;
+        material.userData.baseRoughness = 1;
+        ensureMaterialTextureState(material, this.texturesEnabled);
+        materials.set(name, material);
+      }
+      return materials.get(name);
     };
 
     object.traverse((child) => {
+      const original = child.material;
       if (!child.isMesh) return;
+      child.material = Array.isArray(original) ? original.map(previewMaterial) : previewMaterial(original);
 
-      const originalMaterial = child.material;
-      if (Array.isArray(originalMaterial)) {
-        child.material = originalMaterial.map((mat) => {
-          const name = mat?.name;
-          if (name && instances.has(name)) {
-            return applyMaterial(instances.get(name));
-          }
-          return applyMaterial(cloneMaterial(fallback));
-        });
-      } else {
-        const name = originalMaterial?.name;
-        if (name && instances.has(name)) {
-          child.material = applyMaterial(instances.get(name));
-        } else {
-          child.material = applyMaterial(cloneMaterial(fallback));
-        }
-      }
-
-      if (child.geometry && child.geometry.attributes?.uv && !child.geometry.attributes.uv2) {
+      if (child.geometry?.attributes.uv && !child.geometry.attributes.uv2) {
         child.geometry.setAttribute('uv2', child.geometry.attributes.uv);
       }
 
       child.castShadow = true;
       child.receiveShadow = true;
     });
+
+    originalMaterials.forEach((material) => material.dispose());
+    return materials;
+  };
+
+  viewerProto.applyModelTexture = function applyModelTexture(materials, definitions, cacheKey, texture) {
+    const mapKinds = {
+      diffuse: 'map',
+      roughness: 'roughnessMap',
+      ao: 'aoMap',
+      normal: 'normalMap',
+    };
+
+    for (const [name, { descriptor }] of definitions) {
+      const material = materials.get(name);
+      let changed = false;
+      for (const [kind, info] of Object.entries(descriptor)) {
+        if (info.cacheKey !== cacheKey) continue;
+
+        const map = texture.clone();
+        applyTextureSpec(info, map, material);
+        material.userData.originalMaps[mapKinds[kind]] = map;
+        changed = true;
+      }
+      if (changed) applyMaterialTextures(material, this.texturesEnabled);
+    }
   };
 }
