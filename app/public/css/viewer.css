@@ -35,6 +35,19 @@
   display: block;
 }
 
+.texture-loading-status {
+  position: absolute;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-sm);
+  z-index: 7;
+  pointer-events: none;
+}
+
 .viewer-status.info {
   border-color: var(--color-border);
   background: var(--color-surface-alt);

@@ -871,6 +871,8 @@ export async function initInterface({
   };
 
   const viewerEventUnsubscribes = [];
+  const textureLoadingStatus = documentRef.getElementById('textureLoadingStatus');
+  const pendingTextureLoads = new Set();
 
   const bindViewerEvent = (event, handler) => {
     const unsubscribe = viewerApi.addEventListener?.(event, handler);
@@ -1066,6 +1068,14 @@ export async function initInterface({
     bindViewerEvent('comparisonloadprogress', handleViewerComparisonLoadProgress);
     bindViewerEvent('comparisonloadcomplete', handleViewerComparisonLoadComplete);
     bindViewerEvent('comparisonloaderror', handleViewerComparisonLoadError);
+    bindViewerEvent('textureloadstart', ({ signal }) => {
+      pendingTextureLoads.add(signal);
+      if (textureLoadingStatus) textureLoadingStatus.hidden = false;
+    });
+    bindViewerEvent('textureloadend', ({ signal }) => {
+      pendingTextureLoads.delete(signal);
+      if (textureLoadingStatus) textureLoadingStatus.hidden = pendingTextureLoads.size === 0;
+    });
 
     documentRef.addEventListener('fullscreenchange', handleDocumentFullscreenChange);
     documentRef.addEventListener('webkitfullscreenchange', handleDocumentFullscreenChange);

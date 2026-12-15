@@ -212,6 +212,7 @@
     "selectModel": "Select a 3D model to load.",
     "datasetLoadFailure": "Failed to load specimen.",
     "loadingGeometry": "Loading 3D model...",
+    "loadingTexture": "Loading texture...",
     "screenshotFailed": "Unable to capture screenshot.",
     "modelLoadFailure": "Failed to load the 3D model.",
     "screenshotSaved": "Screenshot saved",

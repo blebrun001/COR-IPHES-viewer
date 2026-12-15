@@ -212,6 +212,7 @@
     "selectModel": "Sélectionnez un modèle 3D à charger.",
     "datasetLoadFailure": "Échec du chargement du spécimen.",
     "loadingGeometry": "Chargement du modèle 3D...",
+    "loadingTexture": "Texture en cours de chargement...",
     "screenshotFailed": "Impossible de capturer la capture d'écran.",
     "modelLoadFailure": "Échec du chargement du modèle 3D.",
     "screenshotSaved": "Capture enregistrée",

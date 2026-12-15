@@ -938,6 +938,7 @@ class Viewer3D {
   }
 
   async _loadModelTextures(source, libraryReferences, materials, signal) {
+    let finishLoading;
     try {
       signal.throwIfAborted();
       let library;
@@ -947,6 +948,15 @@ class Viewer3D {
       }
       library ||= source.defaultMaterialLibrary;
       if (!library?.url) return;
+
+      let active = true;
+      finishLoading = () => {
+        if (!active) return;
+        active = false;
+        this.emit('textureloadend', { signal });
+      };
+      signal.addEventListener('abort', finishLoading, { once: true });
+      this.emit('textureloadstart', { signal });
 
       const mtlText = await this._fetchTextWithProgress(library.url, undefined, signal);
       signal.throwIfAborted();
@@ -969,6 +979,11 @@ class Viewer3D {
       }));
     } catch (error) {
       if (!signal.aborted) console.warn('Failed to load model materials', error);
+    } finally {
+      if (finishLoading) {
+        signal.removeEventListener('abort', finishLoading);
+        finishLoading();
+      }
     }
   }
 

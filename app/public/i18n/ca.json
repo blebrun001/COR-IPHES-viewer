@@ -212,6 +212,7 @@
     "selectModel": "Seleccioneu un model 3D per carregar.",
     "datasetLoadFailure": "No s'ha pogut carregar l'exemplar.",
     "loadingGeometry": "Carregant el model 3D...",
+    "loadingTexture": "S’està carregant la textura...",
     "screenshotFailed": "No s'ha pogut capturar la imatge.",
     "modelLoadFailure": "No s'ha pogut carregar el model 3D.",
     "screenshotSaved": "Captura desada",
