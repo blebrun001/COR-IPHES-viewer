@@ -29,7 +29,6 @@ if (optionsDialog) {
 }
 
 const THEME_STORAGE_KEY = 'viewer.theme';
-const themeSelect = document.getElementById('themeSelect');
 const headerLogo = document.querySelector('.top-bar__logo');
 const paletteButtons = document.querySelectorAll('[data-palette]');
 
@@ -37,7 +36,6 @@ function applyTheme(value) {
   const theme = value === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
   headerLogo.src = theme === 'dark' ? './public/ressources/iphes.png' : './public/ressources/ipheslight.png';
-  themeSelect.value = theme;
   paletteButtons.forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.palette === theme));
   });
@@ -56,7 +54,6 @@ function chooseTheme(value) {
 paletteButtons.forEach((button) => {
   button.addEventListener('click', () => chooseTheme(button.dataset.palette));
 });
-themeSelect.addEventListener('change', () => chooseTheme(themeSelect.value));
 
 let storedTheme = null;
 try {

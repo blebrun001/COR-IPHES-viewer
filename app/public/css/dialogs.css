@@ -127,8 +127,7 @@
   color: var(--color-text-primary);
 }
 
-.options-language-select,
-.options-theme-select {
+.options-language-select {
   appearance: none;
   padding: 0.5rem 0.65rem;
   border-radius: 0.55rem;
@@ -141,8 +140,7 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-.options-language-select:focus-visible,
-.options-theme-select:focus-visible {
+.options-language-select:focus-visible {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: 0 0 0 0.1875rem var(--color-accent);
