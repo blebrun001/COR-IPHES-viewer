@@ -29,63 +29,32 @@ if (optionsDialog) {
 }
 
 const THEME_STORAGE_KEY = 'viewer.theme';
-const DEFAULT_THEME = 'cyberpunk';
-const themes = [
-  'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate', 'synthwave',
-  'retro', 'cyberpunk', 'valentine', 'halloween', 'garden', 'forest', 'aqua',
-  'lofi', 'pastel', 'fantasy', 'wireframe', 'black', 'luxury', 'dracula',
-  'cmyk', 'autumn', 'business', 'acid', 'lemonade', 'night', 'coffee',
-  'winter', 'dim', 'nord', 'sunset', 'caramellatte', 'abyss', 'silk',
-];
 const themeSelect = document.getElementById('themeSelect');
-const header = document.querySelector('.top-bar');
-const headerLogo = header?.querySelector('.top-bar__logo');
-const whiteLogoSrc = headerLogo?.getAttribute('src');
-
-function updateHeaderLogo() {
-  if (!headerLogo) return;
-
-  // Sample the rendered CSS color in sRGB, including colors declared in OKLCH.
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1;
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  context.fillStyle = getComputedStyle(header).backgroundColor;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue] = Array.from(context.getImageData(0, 0, 1, 1).data, (channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-  const whiteContrast = 1.05 / (luminance + 0.05);
-  const logoSrc = whiteContrast < 4.5 ? headerLogo.dataset.darkSrc : whiteLogoSrc;
-  if (headerLogo.getAttribute('src') !== logoSrc) headerLogo.src = logoSrc;
-}
+const paletteButtons = document.querySelectorAll('[data-palette]');
 
 function applyTheme(value) {
-  const theme = themes.includes(value) ? value : DEFAULT_THEME;
+  const theme = value === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
-  updateHeaderLogo();
-  if (themeSelect) themeSelect.value = theme;
+  themeSelect.value = theme;
+  paletteButtons.forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.palette === theme));
+  });
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
 }
 
-if (themeSelect) {
-  themes.forEach((theme) => {
-    const option = document.createElement('option');
-    option.value = theme;
-    option.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
-    themeSelect.appendChild(option);
-  });
-  themeSelect.addEventListener('change', () => {
-    applyTheme(themeSelect.value);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, themeSelect.value);
-    } catch (error) {
-      /* The theme still applies when storage is unavailable. */
-    }
-  });
+function chooseTheme(value) {
+  applyTheme(value);
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, value);
+  } catch {
+    // The theme still applies when storage is unavailable.
+  }
 }
+
+paletteButtons.forEach((button) => {
+  button.addEventListener('click', () => chooseTheme(button.dataset.palette));
+});
+themeSelect.addEventListener('change', () => chooseTheme(themeSelect.value));
 
 let storedTheme = null;
 try {

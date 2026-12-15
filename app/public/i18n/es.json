@@ -1,5 +1,9 @@
 {
   "header": {
+    "light": "Claro",
+    "dark": "Oscuro",
+    "catalogue": "Catálogo",
+    "share": "Compartir",
     "toggleSidebar": "Mostrar/ocultar la barra lateral",
     "title": "Esqueletos en Línea",
     "subtitle": "Visor de modelos 3D de COR-IPHES",
@@ -40,7 +44,7 @@
   },
   "search": {
     "label": "Buscar",
-    "placeholder": "Buscar especímenes o elementos anatómicos...",
+    "placeholder": "Espécimen o elemento anatómico",
     "specimens": "Especímenes",
     "elements": "Elementos anatómicos",
     "more": "Ver más",
@@ -129,6 +133,8 @@
       "dimLights": "Atenuar luces",
       "exitMeasure": "Salir de medición",
       "measure": "Medir",
+      "enterFullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa",
       "share": "Copiar enlace del modelo principal",
       "undo": "Deshacer última medida",
       "clearMeasurements": "Borrar medidas",

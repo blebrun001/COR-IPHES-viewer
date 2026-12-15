@@ -1,249 +1,64 @@
-/* Manages the sidebar layout, including selectors, metadata panels, and quick action buttons. */
-/* Sidebar grid that organizes selection controls, metadata, and footer actions. */
 .sidebar {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 1.5rem;
-  padding: 1.4rem 1.4rem 0.2rem;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
-  width: 360px;
-  position: relative;
-  transition: transform 0.25s ease;
-  min-width: 0;
-}
-
-.sidebar:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 4px;
-}
-
-/* Section wrapper enforces consistent vertical spacing between blocks. */
-.sidebar-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-/* Dedicated spacing for selector groups to avoid cramped controls. */
-.selectors-section {
-  gap: 1.25rem;
-}
-
-.sidebar-selectors {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.sidebar-selectors .selector-group {
-  min-width: 0;
-}
-
-/* Metadata block can grow while preserving scrollable content. */
-.metadata-section {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  max-height: 32vh;
-  overflow: hidden;
-}
-
-/* Section headings rely on uppercase micro-typography for clarity. */
-.sidebar-heading {
-  font-size: var(--font-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-text-muted);
-}
-
-/* Scrollable metadata container styled to feel integrated with the sidebar. */
-.metadata-scroll {
-  flex: 1;
-  min-height: 0;
-  height: 100%;
+  position: absolute;
+  inset: var(--header) auto 0 0;
+  z-index: 15;
+  width: var(--rail);
+  padding: 18px;
   overflow-y: auto;
-  padding: 0.85rem 1.05rem;
-  padding-right: 0.5rem;
-  border-radius: 0.75rem;
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-}
-
-.metadata-scroll::-webkit-scrollbar {
-  width: 0.5rem;
-}
-
-.metadata-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.metadata-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: 999px;
-}
-
-/* Auxiliary links live at the bottom separated by a subtle divider. */
-.links-section {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.external-links {
+  border-right: 1px solid var(--color-border);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-width: thin;
 }
-
-/* External links resemble buttons to highlight their importance. */
-.external-link {
-  display: inline-flex;
+.sidebar > * { flex: none; }
+.catalogue-title, .sidebar-footer, .external-links {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-width: 6.25rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.65rem;
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-text-primary);
-  text-decoration: none;
-  font-size: var(--font-sm);
-  letter-spacing: 0.04em;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  gap: 9px;
 }
-
-.external-link:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-text-primary);
+.catalogue-title { font-weight: 650; font-size: 16px; margin-bottom: 14px; }
+.sidebar-selectors { display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; }
+.sidebar .selector-group { min-width: 0; gap: 5px; }
+.sidebar .selector-group label { letter-spacing: normal; font-size: 12px; text-transform: none; }
+.sidebar .selector-group select, .sidebar .search-input, .sidebar #compareButton {
+  min-width: 0;
+  height: 36px;
+  min-height: 0;
+  font: inherit;
+  padding: 0 9px;
+  border-radius: 6px;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
 }
-
-.external-link[hidden] {
-  display: none !important;
-}
-
-/* Inline language selector mirrors the external link styling for cohesion. */
-.language-selector {
-  display: inline-flex;
+.sidebar .selector-group select { appearance: auto; }
+.sidebar option { background: var(--color-surface); color: var(--color-text-primary); }
+.sidebar .search-input { padding-left: 32px; background: var(--color-bg); }
+.search-group > svg { position: absolute; top: 9px; left: 9px; z-index: 1; pointer-events: none; }
+.sr-only { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.taxonomy-group { border-top: 1px solid var(--color-border); padding-top: 12px; }
+.sidebar .taxonomy-toggle { font-weight: 600; font-size: 13px; letter-spacing: normal; color: inherit; text-transform: none; }
+.sidebar .taxonomy-selectors__item {
+  display: grid;
+  grid-template-columns: 56px minmax(0,1fr);
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.65rem;
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-text-primary);
-  font-size: var(--font-sm);
-  letter-spacing: 0.04em;
-  transition: box-shadow 0.2s ease, filter 0.2s ease;
+  margin-top: 8px;
 }
-
-.language-selector:focus-within {
-  box-shadow: 0 0 0 0.1875rem rgba(56, 189, 248, 0.35);
-}
-
-.language-selector__label {
-  font-size: var(--font-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-text-primary);
-  opacity: 0.85;
-}
-
-.language-selector__control {
-  appearance: none;
+.sidebar .taxonomy-selectors__item select { height: 32px; }
+.taxonomy-levels { padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
+.sidebar #compareButton, .external-link:hover, .sidebar-footer button:hover {
+  background: var(--tint);
+  color: var(--color-accent);
   border: none;
-  background: transparent;
-  color: inherit;
-  font-size: var(--font-sm);
-  cursor: pointer;
-  padding: 0;
-  min-width: 7.5rem;
+  text-shadow: none;
 }
-
-.language-selector__control:focus-visible {
-  outline: none;
-}
-
-.language-selector__control option {
-  color: #000;
-}
-
-/* Footer holds floating buttons that duplicate key controls outside the sidebar. */
-.sidebar-footer {
-  display: flex;
-  justify-content: flex-start;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding-top: 0.4rem;
-  padding-bottom: 0.6rem;
-}
-
-/* Floating action buttons share styling and interaction feedback. */
-.floating-options-button,
-.floating-info-button,
-.floating-reset-button {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.floating-options-button:hover,
-.floating-info-button:hover,
-.floating-reset-button:hover,
-.floating-options-button:focus-visible,
-.floating-info-button:focus-visible,
-.floating-reset-button:focus-visible {
-  outline: none;
-  transform: translateY(-2px);
-  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.25);
-  border-color: var(--color-accent);
-}
-
-.floating-options-button__icon,
-.floating-info-button__icon,
-.floating-reset-button__icon {
-  font-family: 'Material Icons', sans-serif;
-  font-size: 1.6rem;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.floating-options-button:active,
-.floating-info-button:active,
-.floating-reset-button:active {
-  transform: translateY(0);
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.2);
-}
-
-body.sidebar-open {
-  overflow: hidden;
-}
-
-#sidebarOverlay {
-  position: fixed;
-  inset: 0;
-  background: var(--color-bg);
-  opacity: 0.6;
-  z-index: 20;
-}
-
-#sidebarOverlay[hidden] {
-  display: none;
-}
-
-.sidebar.sidebar--open {
-  transform: translateX(0);
-}
+.sidebar #compareButton:hover:enabled { background: var(--color-accent); color: var(--color-surface); }
+.links-section { border-top: 1px solid var(--color-border); padding-top: 12px; }
+.links-section:not(:has(a:not([hidden]))) { display: none; }
+.sidebar-heading { color: var(--color-text-muted); font-size: 12px; margin-bottom: 8px; }
+.external-links { flex-wrap: wrap; gap: 5px; }
+.external-link { padding: 4px; color: var(--color-accent); border-radius: 4px; font-size: 12px; }
+.sidebar-footer { margin-top: auto; }
+.sidebar-footer button { display: grid; place-items: center; border-radius: 6px; width: 36px; height: 36px; }
+.sidebar-footer .material-icons { font-size: 20px; }
+#sidebarOverlay { position: fixed; inset: 0; background: #10172555; z-index: 21; }

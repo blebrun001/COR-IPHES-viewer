@@ -116,7 +116,7 @@ export function createTooltipService({
     }
     applyTooltipText(host);
     const text = host.getAttribute('data-tooltip');
-    if (!text) {
+    if (!text || (host.closest('.toolbar-buttons') && text === host.getAttribute('aria-label'))) {
       return;
     }
     tooltipEl.textContent = text;

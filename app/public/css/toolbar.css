@@ -1,154 +1,57 @@
-/* Styles the floating viewer toolbar, covering control layout, tooltips, and responsive behaviors. */
-/* Toolbar anchors to the bottom center above the viewer canvas. */
 .viewer-toolbar {
-  position: fixed;
-  left: 50%;
-  bottom: 1.25rem;
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: calc(50% + var(--rail) / 2);
   transform: translateX(-50%);
-  width: min(100%, 1100px);
-  z-index: 6;
-  pointer-events: none;
-}
-
-/* Inner container applies the frosted glass effect and re-enables pointer events. */
-.viewer-toolbar__inner {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.95rem 1.25rem;
-  border-radius: 0.85rem;
-  backdrop-filter: blur(14px);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  width: 100%;
-  pointer-events: auto;
+  z-index: 9;
+  width: max-content;
+  max-width: calc(100% - var(--rail) - 16px);
+  padding: 7px;
 }
-
-/* Groups align related controls and wrap when width is constrained. */
-.viewer-toolbar__group {
-  width: 100%;
+/* Separate glass layer so popovers can blur the scene independently. */
+.viewer-toolbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --panel-opacity: 74%;
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  box-shadow: inset 0 1px var(--glass-edge), 0 5px 20px #0002;
+}
+.tool-section + .tool-section { border-left: 1px solid var(--color-border); }
+.tool-trigger, .viewer-toolbar__button {
+  background: transparent;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
   align-items: center;
-  gap: 0.65rem;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 38px;
+  border-radius: 6px;
+  font-weight: 500;
 }
-
-/* Fieldset container pairs labels with inputs vertically. */
-.toolbar-control {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: max-content;
-}
-
-.toolbar-control label {
-  font-size: var(--font-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-/* Inputs and buttons share a consistent pill styling. */
-.toolbar-control select,
-.toolbar-buttons button {
-  padding: 0.6rem 0.85rem;
-  border-radius: 0.65rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
-  color: inherit;
-  font-size: var(--font-sm);
-  cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-  min-width: clamp(6rem, 18vw, 8.5rem);
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* Square buttons host icon-only actions within the toolbar. */
-.toolbar-buttons button.viewer-toolbar__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  min-width: 0;
-  padding: 0;
-  font-size: 0;
-  position: relative;
-}
-
-/* Button groups align adjacent toggles without extra spacing. */
-.viewer-toolbar__button-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.toolbar-control select:focus-visible,
-.toolbar-buttons button:focus-visible {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--color-accent) 35%, transparent);
-}
-
-/* Primary button container wraps to avoid overflow. */
-.toolbar-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
-}
-
-/* Secondary button sets align options more tightly. */
-.viewer-toolbar__group--secondary .toolbar-buttons {
-  flex-wrap: nowrap;
-  gap: 0.45rem;
-}
-
-@media (max-width: 900px) {
-  .viewer-toolbar__group--secondary .toolbar-buttons {
-    flex-wrap: wrap;
-  }
-}
-
-/* Visual feedback for hover and active states. */
-.toolbar-buttons button:hover {
-  border-color: var(--color-accent);
-}
-
-.toolbar-buttons button:active {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-}
-
-/* Default icon button palette aligns with the surface background. */
-.viewer-toolbar__button {
-  background: var(--color-surface-alt);
-  color: var(--color-text-primary);
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
-}
-
-.viewer-toolbar__button:hover,
-.viewer-toolbar__button:focus-visible {
+.viewer-toolbar button:is(:hover:enabled, [aria-expanded=true], [aria-pressed=true]) {
   color: var(--color-accent);
+  background: color-mix(in srgb, var(--tint) 80%, transparent);
 }
-
-.viewer-toolbar__button[aria-pressed='true'] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
+.toolbar-buttons {
+  --panel-opacity: 85%;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  width: min(295px, 100%);
+  max-height: calc(100dvh - var(--header) - var(--bar) - 105px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px #0003;
 }
-
-.viewer-toolbar__button[aria-pressed='true']:hover,
-.viewer-toolbar__button[aria-pressed='true']:focus-visible {
-  color: var(--color-text-primary);
-}
-
-/* Tooltips share the same positioning logic on buttons and host elements. */
-.viewer-toolbar__button[data-tooltip][data-tooltip-managed='true']::after,
-.viewer-toolbar__button[data-tooltip][data-tooltip-managed='true']::before,
+#navigationTools, #displayTools { left: 0; }
+#analysisTools, #exportTools { right: 0; }
+.viewer-toolbar__button { width: 100%; text-align: left; padding: 7px 10px; }
+.viewer-toolbar__button::after { content: attr(aria-label); }
+.viewer-toolbar__button > span { width: 22px; flex: none; font-size: 19px; overflow: hidden; }
+.viewer-toolbar__button-group { border-bottom: 1px solid var(--color-border); padding-bottom: 4px; margin-bottom: 4px; }
 .tooltip-host[data-tooltip][data-tooltip-managed='true']::after,
 .tooltip-host[data-tooltip][data-tooltip-managed='true']::before {
   display: none;
@@ -207,72 +110,4 @@
 .app-tooltip[data-visible='true'] {
   opacity: 1;
   transform: translate(-50%, -14px) scale(1);
-}
-
-/* Icons are normalized so they stay centered in their bounding boxes. */
-.viewer-toolbar__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 1.45rem;
-  line-height: 1;
-  color: currentColor;
-}
-
-.toolbar-buttons--primary button {
-  min-width: clamp(6.5rem, 20vw, 9rem);
-}
-
-.toolbar-buttons--primary button.viewer-toolbar__button,
-.toolbar-buttons--secondary button.viewer-toolbar__button {
-  min-width: 0;
-}
-
-/* Toggle collapses and expands secondary controls on narrow viewports. */
-.viewer-toolbar__toggle {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
-  color: var(--color-text-muted);
-  border-radius: 999px;
-  padding: 0.45rem 1rem;
-  font-size: var(--font-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
-}
-
-.viewer-toolbar__toggle:hover,
-.viewer-toolbar__toggle:focus-visible {
-  outline: none;
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
-}
-
-/* Collapse state hides secondary controls until expanded by the user. */
-.viewer-toolbar[data-collapsed="true"] .viewer-toolbar__group--secondary {
-  display: none;
-}
-
-/* Desktop breakpoint restores horizontal alignment and always shows secondary controls. */
-@media (min-width: 900px) {
-  .viewer-toolbar__inner {
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .viewer-toolbar__group {
-    flex: 1;
-  }
-
-  .viewer-toolbar__toggle {
-    display: none;
-  }
-
-  .viewer-toolbar[data-collapsed="true"] .viewer-toolbar__group--secondary {
-    display: flex;
-  }
 }

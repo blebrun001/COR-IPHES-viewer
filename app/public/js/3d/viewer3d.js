@@ -421,8 +421,9 @@ class Viewer3D {
    *
    * @param {number} width - New viewport width.
    * @param {number} height - New viewport height.
+   * @param {number} [leftInset] - Width covered by the catalogue.
    */
-  resize(width, height) {
+  resize(width, height, leftInset = 0) {
     const safeWidth = Math.max(1, Math.floor(width || 1));
     const safeHeight = Math.max(1, Math.floor(height || 1));
     this.size = { width: safeWidth, height: safeHeight };
@@ -432,8 +433,16 @@ class Viewer3D {
       this.anaglyphEffect.setSize(safeWidth, safeHeight);
     }
     this.perspectiveCamera.aspect = safeWidth / safeHeight;
-    this.perspectiveCamera.updateProjectionMatrix();
-    this.updateOrthographicFrustum();
+    // Shift the projection rather than the canvas so picking and labels
+    // keep the same coordinate system as the full WebGL surface.
+    for (const camera of [this.perspectiveCamera, this.orthographicCamera]) {
+      if (leftInset) {
+        camera.setViewOffset(safeWidth, safeHeight, -leftInset / 2, 0, safeWidth, safeHeight);
+      } else {
+        camera.clearViewOffset();
+      }
+    }
+    this.updateOrthographicFrustum(this.viewState?.radius);
     this.camera = this.cameraMode === 'perspective' ? this.perspectiveCamera : this.orthographicCamera;
     if (this.controls) {
       this.controls.object = this.camera;

@@ -1,5 +1,9 @@
 {
   "header": {
+    "light": "Clar",
+    "dark": "Fosc",
+    "catalogue": "Catàleg",
+    "share": "Comparteix",
     "toggleSidebar": "Mostra/amaga la barra lateral",
     "title": "Esqueletos en Línea",
     "subtitle": "Visor de models 3D de COR-IPHES",
@@ -40,7 +44,7 @@
   },
   "search": {
     "label": "Cerca",
-    "placeholder": "Cerca exemplars o elements anatòmics...",
+    "placeholder": "Exemplar o element anatòmic",
     "specimens": "Espècimens",
     "elements": "Elements anatòmics",
     "more": "Mostra’n més",
@@ -129,6 +133,8 @@
       "dimLights": "Atenua les llums",
       "exitMeasure": "Surt de la mesura",
       "measure": "Mesura",
+      "enterFullscreen": "Pantalla completa",
+      "exitFullscreen": "Surt de pantalla completa",
       "share": "Copia l’enllaç del model principal",
       "undo": "Desfés la darrera mesura",
       "clearMeasurements": "Esborrar mesures",

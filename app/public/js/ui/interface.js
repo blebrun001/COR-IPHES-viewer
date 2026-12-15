@@ -263,7 +263,6 @@ export async function initInterface({
   const rotationGizmoButton = documentRef.getElementById('toggleRotationGizmo');
   const languageSelect = documentRef.getElementById('languageSelect');
   const viewerToolbar = documentRef.getElementById('viewerToolbar');
-  const viewerToolbarToggle = documentRef.getElementById('viewerToolbarToggle');
   const exitFullscreenButton = documentRef.getElementById('exitFullscreen');
   const viewerArea = documentRef.querySelector('.viewer-area');
   const topBar = documentRef.querySelector('.top-bar');
@@ -306,7 +305,6 @@ export async function initInterface({
     [uberonLink, 'sidebar.tooltips.uberon', 'Open ontology entry'],
     [optionsButton, 'sidebar.tooltips.settings', 'Settings'],
     [aboutButton, 'sidebar.tooltips.about', 'About this project'],
-    [viewerToolbarToggle, 'viewer.toolbar.tooltips.toggle', 'Show or hide secondary controls'],
     [screenshotButton, 'viewer.buttons.capture', 'Capture'],
     [resetViewButton, 'viewer.buttons.resetView', 'Reset view'],
     [closeOptionsButton, 'options.tooltips.close', 'Close options'],
@@ -400,17 +398,11 @@ export async function initInterface({
     windowRef,
     viewerContainer,
     viewerToolbar,
-    viewerToolbarToggle,
     statusBanner,
     loadingOverlay,
   });
 
   const {
-    initialize: initializeInterfaceControls,
-    isToolbarCollapsed,
-    updateToolbarToggle,
-    setToolbarCollapsed,
-    syncToolbarForViewport,
     resizeViewer,
     renderStatus,
     setStatus,
@@ -421,25 +413,6 @@ export async function initInterface({
     resetProgressPercent,
     getLastStatus,
   } = interfaceControls;
-
-  initializeInterfaceControls();
-
-  // Ensure the floating toolbar is horizontally centered over the 3D viewer area
-  // even when a left sidebar is present or its state changes.
-  const positionToolbar = () => {
-    if (!viewerToolbar || !viewerArea) return;
-    const rect = viewerArea.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    // Pin the toolbar to the visual center of the viewer area
-    viewerToolbar.style.left = `${centerX}px`;
-    // Constrain toolbar width to the viewer width (max 1100px)
-    const maxWidth = 1100;
-    const width = Math.min(rect.width, maxWidth);
-    viewerToolbar.style.width = `${width}px`;
-  };
-
-  // Initial position after mount
-  positionToolbar();
 
   const getFullscreenElement = () =>
     documentRef.fullscreenElement ||
@@ -505,7 +478,6 @@ export async function initInterface({
     }
     updateFullscreenUI(true);
     resizeViewer();
-    positionToolbar();
   };
 
   const exitFullscreenMode = async () => {
@@ -525,7 +497,6 @@ export async function initInterface({
     }
     updateFullscreenUI(false);
     resizeViewer();
-    positionToolbar();
   };
 
   const handleFullscreenToggle = () => {
@@ -547,7 +518,6 @@ export async function initInterface({
     const active = getFullscreenElement() === viewerArea;
     updateFullscreenUI(active);
     resizeViewer();
-    positionToolbar();
   };
 
   updateFullscreenUI(false);
@@ -597,7 +567,7 @@ export async function initInterface({
     updateFullscreenUI(isFullscreenActive);
     i18n.applyTranslations(documentRef);
     tooltips.refresh();
-    updateToolbarToggle();
+    syncModelBar();
     if (searchHandlers?.isTaxonomySupported()) {
       searchHandlers.refreshTaxonomyFromLevel(0);
     }
@@ -778,14 +748,6 @@ export async function initInterface({
   };
 
   // === Event Handlers ===
-  const handleViewerToolbarToggleClick = () => {
-    if (windowRef.matchMedia('(min-width: 900px)').matches) {
-      return;
-    }
-    const collapsed = isToolbarCollapsed();
-    setToolbarCollapsed(!collapsed);
-  };
-
   const handleDatasetSelectChange = async (event) => {
     const persistentId = event.target.value;
 
@@ -922,10 +884,21 @@ export async function initInterface({
     const id = getComparisonModelAId();
     return id && resolveModel(getAllDatasets(), id.datasetId, id.modelKey);
   };
-  const syncShare = () => {
-    if (shareButton) shareButton.disabled = !currentModel();
-  };
-  const unsubscribeShare = subscribe(syncShare);
+  const specimenTitle = documentRef.getElementById('specimenTitle');
+  const elementTitle = documentRef.getElementById('elementTitle');
+  function syncModelBar() {
+    const primary = currentModel();
+    const secondary = getComparisonModelBId();
+    const other = secondary && resolveModel(getAllDatasets(), secondary.datasetId, secondary.modelKey);
+    if (shareButton) shareButton.disabled = !primary;
+    const selected = primary?.dataset ?? getAllDatasets().find((item) => item.value === getActiveDatasetId());
+    specimenTitle.textContent = selected?.label || translate('header.subtitle', '3D Viewer');
+    elementTitle.textContent = [primary, other].filter(Boolean).map(({ dataset, model }, index) => {
+      const label = formatModelOptionLabel(model).replaceAll('_', ' ');
+      return index ? dataset.label + ' / ' + label : label;
+    }).join('  ·  ');
+  }
+  const unsubscribeModelBar = subscribe(syncModelBar);
   const copyModelLink = async () => {
     const model = currentModel();
     if (!model) return;
@@ -958,34 +931,12 @@ export async function initInterface({
       bindViewerEvent(event, syncMeasurements);
     }
     syncMeasurements();
-    syncShare();
+    syncModelBar();
     if (rotationGizmoButton) {
       rotationGizmoButton.addEventListener('click', controllers.handleRotationGizmoButtonClick);
     }
 
-    if (viewerToolbarToggle) {
-      viewerToolbarToggle.addEventListener('click', handleViewerToolbarToggleClick);
-    }
-
-    windowRef.addEventListener('resize', () => {
-      resizeViewer();
-      positionToolbar();
-    });
-
-    // Re-center the toolbar when the sidebar opens/closes on mobile
-    if (toggleSidebarButton) {
-      toggleSidebarButton.addEventListener('click', () => {
-        // allow layout class changes to apply first
-        setTimeout(positionToolbar, 0);
-      });
-    }
-    if (sidebar) {
-      sidebar.addEventListener('transitionend', (e) => {
-        if (e.propertyName === 'transform' || e.propertyName === 'left') {
-          positionToolbar();
-        }
-      });
-    }
+    windowRef.addEventListener('resize', resizeViewer);
 
     datasetSelect.addEventListener('change', handleDatasetSelectChange);
     modelSelect.addEventListener('change', controllers.handleModelSelectChange);
@@ -1183,7 +1134,8 @@ export async function initInterface({
 
   return {
     destroy() {
-      unsubscribeShare();
+      interfaceControls.destroy();
+      unsubscribeModelBar();
       documentRef.removeEventListener('keydown', handleUndo);
       shareButton?.removeEventListener('click', copyModelLink);
       windowRef.removeEventListener('resize', resizeViewer);

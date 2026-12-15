@@ -8,16 +8,11 @@ import { initLoadingOverlay } from './loadingOverlay.js';
  * @param {(key: string, fallback?: string) => string} deps.translate
  * @param {Window} deps.windowRef
  * @param {HTMLElement} deps.viewerContainer
- * @param {HTMLElement|null} deps.viewerToolbar
- * @param {HTMLElement|null} deps.viewerToolbarToggle
+ * @param {HTMLElement} deps.viewerToolbar
  * @param {HTMLElement|null} deps.statusBanner
  * @param {HTMLElement|null} deps.loadingOverlay
  * @returns {{
- *   initialize: () => void,
- *   isToolbarCollapsed: () => boolean,
- *   updateToolbarToggle: () => void,
- *   setToolbarCollapsed: (collapsed: boolean) => void,
- *   syncToolbarForViewport: () => void,
+ *   destroy: () => void,
  *   resizeViewer: () => void,
  *   renderStatus: () => void,
  *   setStatus: (key: string, type?: string) => void,
@@ -35,7 +30,6 @@ export function initInterfaceControls({
   windowRef,
   viewerContainer,
   viewerToolbar,
-  viewerToolbarToggle,
   statusBanner,
   loadingOverlay,
 }) {
@@ -51,37 +45,35 @@ export function initInterfaceControls({
     });
   }
 
-  const isToolbarCollapsed = () =>
-    !viewerToolbar || viewerToolbar.getAttribute('data-collapsed') !== 'false';
-
-  const updateToolbarToggle = () => {
-    if (!viewerToolbarToggle) return;
-    const collapsed = isToolbarCollapsed();
-    viewerToolbarToggle.textContent = translate(
-      collapsed ? 'viewer.toolbar.showMore' : 'viewer.toolbar.showLess',
-      collapsed ? 'More controls' : 'Fewer controls',
-    );
-    viewerToolbarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  };
-
-  const setToolbarCollapsed = (collapsed) => {
-    if (!viewerToolbar) return;
-    viewerToolbar.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
-    updateToolbarToggle();
-  };
-
-  const syncToolbarForViewport = () => {
-    if (!viewerToolbar) return;
-    const isWide = windowRef.matchMedia('(min-width: 900px)').matches;
-    if (isWide) {
-      if (isToolbarCollapsed()) {
-        viewerToolbar.setAttribute('data-collapsed', 'false');
-      }
-    } else if (viewerToolbar.getAttribute('data-collapsed') === 'false') {
-      viewerToolbar.setAttribute('data-collapsed', 'true');
+  // Only one tool group is open. Keep it available for repeated actions
+  // until the user returns to the scene or dismisses it with Escape.
+  const triggers = viewerToolbar.querySelectorAll('.tool-trigger');
+  let activeTrigger = null;
+  const showGroup = (next) => {
+    activeTrigger = next;
+    for (const trigger of triggers) {
+      const expanded = trigger === next;
+      trigger.setAttribute('aria-expanded', String(expanded));
+      trigger.nextElementSibling.hidden = !expanded;
     }
-    updateToolbarToggle();
   };
+  const handleClick = (event) => {
+    const trigger = event.target.closest('.tool-trigger');
+    if (trigger) showGroup(trigger === activeTrigger ? null : trigger);
+  };
+  const closeOutside = (event) => {
+    if (activeTrigger && !viewerToolbar.contains(event.target)) showGroup(null);
+  };
+  const handleEscape = (event) => {
+    if (event.key === 'Escape' && activeTrigger) {
+      activeTrigger.focus();
+      showGroup(null);
+    }
+  };
+  viewerToolbar.addEventListener('click', handleClick);
+  windowRef.addEventListener('pointerdown', closeOutside);
+  windowRef.addEventListener('focusin', closeOutside);
+  windowRef.addEventListener('keydown', handleEscape);
 
   const renderStatus = () => {
     if (!statusBanner) return;
@@ -164,23 +156,24 @@ export function initInterfaceControls({
 
   const resizeViewer = () => {
     const { clientWidth, clientHeight } = viewerContainer;
-    viewerApi.resizeViewport?.(clientWidth, clientHeight);
-    syncToolbarForViewport();
+    // The canvas spans the entire window. Centre the lens in the clear
+    // area, reserving equal vertical space for the header and bottom tools.
+    const bar = viewerContainer.parentElement.querySelector('.model-bar');
+    const inset = bar.offsetLeft;
+    viewerApi.resizeViewport?.(clientWidth, clientHeight, inset);
   };
 
-  const initialize = () => {
-    updateToolbarToggle();
-    syncToolbarForViewport();
+  const destroy = () => {
+    viewerToolbar.removeEventListener('click', handleClick);
+    windowRef.removeEventListener('pointerdown', closeOutside);
+    windowRef.removeEventListener('focusin', closeOutside);
+    windowRef.removeEventListener('keydown', handleEscape);
   };
 
   const getLastStatus = () => lastStatus;
 
   return {
-    initialize,
-    isToolbarCollapsed,
-    updateToolbarToggle,
-    setToolbarCollapsed,
-    syncToolbarForViewport,
+    destroy,
     resizeViewer,
     renderStatus,
     setStatus,

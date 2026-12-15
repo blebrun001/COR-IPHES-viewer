@@ -1,5 +1,9 @@
 {
   "header": {
+    "light": "Light",
+    "dark": "Dark",
+    "catalogue": "Catalogue",
+    "share": "Share",
     "toggleSidebar": "Toggle sidebar",
     "title": "Esqueletos en Línea",
     "subtitle": "COR-IPHES 3D Model Viewer (beta)",
@@ -40,7 +44,7 @@
   },
   "search": {
     "label": "Search",
-    "placeholder": "Search specimens or anatomical elements...",
+    "placeholder": "Specimen or anatomical element",
     "specimens": "Specimens",
     "elements": "Anatomical elements",
     "more": "Show more",
@@ -129,6 +133,8 @@
       "dimLights": "Dim Lights",
       "exitMeasure": "Exit Measure",
       "measure": "Measure",
+      "enterFullscreen": "Enter fullscreen",
+      "exitFullscreen": "Exit fullscreen",
       "share": "Copy primary model link",
       "undo": "Undo last measurement",
       "clearMeasurements": "Clear Measurements",

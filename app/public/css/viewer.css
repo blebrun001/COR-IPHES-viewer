@@ -206,3 +206,9 @@ body.is-fullscreen .viewer-toolbar {
   }
 }
 
+
+.viewer-watermark, .viewer-status { top: calc(var(--header) + var(--bar) + 16px); }
+.viewer-watermark { left: calc(var(--rail) + 18px); width: 70px; }
+.loading-overlay { inset: calc(var(--header) + var(--bar)) 0 0 var(--rail); color: white; }
+.loading-overlay :is(.loading-overlay-status, .loading-overlay-phrase) { color: white; }
+.viewer-status.error { color: white; background: #ac123b; }

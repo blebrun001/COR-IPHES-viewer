@@ -977,9 +977,10 @@ export function createViewerApi(options = {}) {
      *
      * @param {number} width - Target width in pixels.
      * @param {number} height - Target height in pixels.
+     * @param {number} [leftInset] - Width covered by the catalogue.
      */
-    resizeViewport(width, height) {
-      viewer.resize(width, height);
+    resizeViewport(width, height, leftInset = 0) {
+      viewer.resize(width, height, leftInset);
     },
 
     /**
