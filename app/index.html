@@ -1,26 +1,15 @@
 <!-- Bootstraps the interactive 3D viewer application, wiring layout, controls, and localization assets. -->
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="cyberpunk">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dataverse 3D Viewer</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
-    <script>
-      (function () {
-        try {
-          const storedTheme = window.localStorage.getItem('ui.theme');
-          if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'geek') {
-            document.documentElement.setAttribute('data-theme', storedTheme);
-          }
-        } catch (error) {
-          /* Ignore storage access issues */
-        }
-      })();
-    </script>
+    <link rel="stylesheet" href="./public/vendor/daisyui/daisyui.css" />
+    <link rel="stylesheet" href="./public/vendor/daisyui/cyberpunk.css" />
     <link rel="stylesheet" href="./public/css/styles.css" />
   </head>
   <body>
@@ -46,8 +35,6 @@
         <div class="top-bar__right">
         <img
           src="./public/ressources/iphes.png"
-          data-theme-src-dark="./public/ressources/iphes.png"
-          data-theme-src-light="./public/ressources/ipheslight.png"
           alt="IPHES-CERCA logo"
           data-i18n-attr="alt:about.logos.iphesAlt"
           class="top-bar__logo"
@@ -65,7 +52,7 @@
                 <input
                   type="search"
                   id="searchInput"
-                  class="search-input"
+                  class="search-input input"
                   placeholder="Search specimens or anatomical elements..."
                   data-i18n-attr="placeholder:search.placeholder"
                   autocomplete="off"
@@ -82,13 +69,13 @@
                   <div id="taxonomyLevels" class="taxonomy-levels"></div>
                   <div class="selector-group">
                     <label for="datasetSelect" data-i18n="sidebar.datasetLabel">Specimen</label>
-                    <select id="datasetSelect">
+                    <select id="datasetSelect" class="select">
                       <option value="" data-i18n="sidebar.datasetLoadingOption">Loading datasets...</option>
                     </select>
                   </div>
                   <div class="selector-group">
                     <label for="modelSelect" data-i18n="sidebar.modelLabel">Anatomical element</label>
-                    <select id="modelSelect" disabled>
+                    <select id="modelSelect" class="select" disabled>
                       <option value="" data-i18n="sidebar.modelDisabledOption">Select a dataset</option>
                     </select>
                   </div>
@@ -97,7 +84,7 @@
               <div class="selector-group">
                 <button
                   id="compareButton"
-                  class="compare-button"
+                  class="compare-button btn btn-primary"
                   type="button"
                   disabled
                   data-i18n="comparison.enterMode"
@@ -214,7 +201,7 @@
                     <button
                       id="projectionModePerspective"
                       type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--projection"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--projection"
                     data-i18n-attr="aria-label:viewer.projection.perspective,data-tooltip:viewer.projection.perspective"
                     aria-pressed="true"
                     >
@@ -223,7 +210,7 @@
                     <button
                       id="projectionModeOrthographic"
                       type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--projection"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--projection"
                     data-i18n-attr="aria-label:viewer.projection.orthographic,data-tooltip:viewer.projection.orthographic"
                     aria-pressed="false"
                     >
@@ -238,7 +225,7 @@
                     <button
                       id="orbitModeUpright"
                       type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--orbit"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--orbit"
                     data-i18n-attr="aria-label:viewer.orbit.upright,data-tooltip:viewer.orbit.upright"
                     aria-pressed="true"
                     >
@@ -247,7 +234,7 @@
                     <button
                       id="orbitModeFree"
                       type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--orbit"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle viewer-toolbar__button--orbit"
                     data-i18n-attr="aria-label:viewer.orbit.free,data-tooltip:viewer.orbit.free"
                     aria-pressed="false"
                     >
@@ -257,7 +244,7 @@
                   <button
                     id="resetView"
                     type="button"
-                    class="viewer-toolbar__button"
+                    class="btn btn-square viewer-toolbar__button"
                     data-i18n-attr="aria-label:viewer.buttons.resetView,data-tooltip:viewer.buttons.resetView"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">restart_alt</span>
@@ -265,7 +252,7 @@
                   <button
                     id="captureScreenshot"
                     type="button"
-                    class="viewer-toolbar__button"
+                    class="btn btn-square viewer-toolbar__button"
                     data-i18n-attr="aria-label:viewer.buttons.capture,data-tooltip:viewer.buttons.capture"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">photo_camera</span>
@@ -273,7 +260,7 @@
                   <button
                     id="toggleFullscreen"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.enterFullscreen,data-tooltip:viewer.buttons.enterFullscreen"
                     aria-pressed="false"
                   >
@@ -286,7 +273,7 @@
                   <button
                     id="toggleRotationGizmo"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.rotation.enableGizmo,data-tooltip:viewer.rotation.gizmoTooltip"
                     aria-pressed="false"
                     disabled
@@ -296,7 +283,7 @@
                   <button
                     id="toggleTextures"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.disableTextures,data-tooltip:viewer.buttons.disableTextures"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">texture</span>
@@ -304,7 +291,7 @@
                   <button
                     id="toggleWireframe"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.enableWireframe,data-tooltip:viewer.buttons.enableWireframe"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">grid_4x4</span>
@@ -312,7 +299,7 @@
                   <button
                     id="toggleLighting"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.dimLights,data-tooltip:viewer.buttons.dimLights"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">wb_incandescent</span>
@@ -320,7 +307,7 @@
                   <button
                     id="toggleAnaglyph"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.enableAnaglyph,data-tooltip:viewer.buttons.enableAnaglyph"
                     aria-pressed="false"
                   >
@@ -329,7 +316,7 @@
                   <button
                     id="toggleMeasure"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.measure,data-tooltip:viewer.buttons.measure"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">straighten</span>
@@ -337,7 +324,7 @@
                   <button
                     id="clearMeasurements"
                     type="button"
-                    class="viewer-toolbar__button"
+                    class="btn btn-square viewer-toolbar__button"
                     data-i18n-attr="aria-label:viewer.buttons.clearMeasurements,data-tooltip:viewer.buttons.clearMeasurements"
                   >
                     <span aria-hidden="true" class="material-icons viewer-toolbar__icon">delete</span>
@@ -345,7 +332,7 @@
                   <button
                     id="toggleClipping"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                 data-i18n-attr="aria-label:viewer.buttons.enableClipping,data-tooltip:viewer.buttons.clippingTooltip"
                     aria-pressed="false"
                   >
@@ -354,7 +341,7 @@
                   <button
                     id="toggleLabels"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.enableLabels,data-tooltip:viewer.buttons.enableLabels"
                     aria-pressed="false"
                     hidden
@@ -364,7 +351,7 @@
                   <button
                     id="toggleNormalizeScale"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.enableNormalizeComparisonScale,data-tooltip:viewer.buttons.normalizeComparisonScaleTooltip"
                     hidden
                   >
@@ -373,7 +360,7 @@
                   <button
                     id="toggleScaleReference"
                     type="button"
-                    class="viewer-toolbar__button viewer-toolbar__button--toggle"
+                    class="btn btn-square viewer-toolbar__button viewer-toolbar__button--toggle"
                     data-i18n-attr="aria-label:viewer.buttons.enableScaleReference,data-tooltip:viewer.buttons.scaleReferenceTooltip"
                     data-i18n-attr="aria-label:viewer.buttons.enableScaleReference,data-tooltip:viewer.buttons.scaleReferenceTooltip"
                     aria-pressed="false"
@@ -426,29 +413,12 @@
           </label>
           <select
             id="languageSelect"
-            class="options-language-select"
+            class="options-language-select select"
           ></select>
         </div>
         <div class="options-section">
-          <label
-            class="options-theme-label"
-            for="themeSelect"
-            data-i18n="options.theme.label"
-          >
-            Theme&nbsp;:
-          </label>
-          <select
-            id="themeSelect"
-            class="options-theme-select"
-          >
-            <option value="dark" data-i18n="options.theme.dark">Dark</option>
-            <option value="light" data-i18n="options.theme.light">Light</option>
-            <option value="geek" data-i18n="options.theme.geek">Matrix</option>
-          </select>
-        </div>
-        <div class="options-section">
           <label class="options-theme-label" for="screenshot-bg-toggle">
-            <input type="checkbox" id="screenshot-bg-toggle" checked />
+            <input type="checkbox" class="checkbox" id="screenshot-bg-toggle" checked />
             <span data-i18n="option.screenshotBackground">Background visible in screenshots</span>
           </label>
         </div>

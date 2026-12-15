@@ -908,3 +908,6 @@ export class DataverseClient {
     };
   }
 }
+
+// Shared projections used by the static catalogue generator.
+export { buildModelIndex, extractTitle, extractSpecimenSummary, extractTaxonomyPath };

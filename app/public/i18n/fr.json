@@ -196,7 +196,10 @@
     "loadingGeometry": "Chargement du modèle 3D...",
     "screenshotFailed": "Impossible de capturer la capture d'écran.",
     "modelLoadFailure": "Échec du chargement du modèle 3D.",
-    "screenshotSaved": "Capture enregistrée"
+    "screenshotSaved": "Capture enregistrée",
+    "catalogueLoadError": "Impossible de charger le catalogue. Utilisez le bouton de rechargement pour réessayer.",
+    "catalogueRefreshError": "Actualisation impossible ; le catalogue précédent reste disponible.",
+    "catalogueModelUnavailable": "Ce modèle n’est plus disponible."
   },
   "taxonomy": {
     "select": "Sélectionner",
@@ -238,7 +241,7 @@
       "items": {
         "item1": "Nom de contributeur provisoire 1",
         "item2": "Nom de contributeur provisoire 2",
-      "item3": "Nom de contributeur provisoire 3"
+        "item3": "Nom de contributeur provisoire 3"
       }
     },
     "closeButton": "×",
@@ -273,16 +276,9 @@
   "options": {
     "title": "Options",
     "closeAria": "Fermer la boîte de dialogue des options",
-    "theme": {
-      "label": "Thème",
-      "dark": "Sombre",
-      "light": "Clair",
-      "geek": "Matrix"
-    },
     "tooltips": {
       "close": "Fermer la fenêtre des options",
       "language": "Choisir la langue de l’interface",
-      "theme": "Basculer entre les thèmes clair, sombre et Matrix",
       "screenshotBackground": "Inclure ou non le fond dans les captures d’écran",
       "anaglyph": "Ajuster l’intensité de l’effet anaglyphe",
       "reloadDatasets": "Forcer le rechargement de la liste des spécimens"

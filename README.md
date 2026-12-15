@@ -40,7 +40,7 @@ The COR-IPHES 3D Viewer is a fully static web experience built to showcase the C
 - **Comparison workflow**: Pin a primary model and load a secondary one side-by-side, with optional normalised scaling.
 - **Search + taxonomy filters**: Free-text search across specimens/elements, Darwin Core taxonomy selectors, and UBERON-aware anatomical detection with deep links to GBIF/CORA/OLS.
 - **Internationalisation**: English, Spanish, French, and Catalan dictionaries ship with the project; the viewer can switch languages at runtime.
-- **Offline-friendly cache**: Dataset metadata lists are cached in `localStorage` to reduce API calls between sessions.
+- **Global search catalogue**: The browser reads one published JSON file containing specimen metadata, anatomical elements and UBERON search terms.
 - **Responsive UI**: Sidebar collapses into a drawer on smaller screens, with dedicated touch affordances.
 
 ---
@@ -90,7 +90,6 @@ All modules are written using modern ES syntax and loaded directly by the browse
 - Modern browser with **WebGL 2** support (Chrome, Firefox, Edge, Safari ≥ 16).
 - Internet access to:
   - `https://dataverse.csuc.cat` (models and metadata),
-  - `https://www.ebi.ac.uk/ols4/api/ontologies/uberon/terms` (UBERON synonyms for anatomical search),
   - `https://unpkg.com/three@0.161.0/...` (Three.js import map; you can self-host the modules if preferred).
 - A local static server to serve the files (due to module and CORS requirements).
   - **Python 3.9+** (recommended) or **Node.js 18+**.
@@ -147,7 +146,7 @@ Then open `http://localhost:8000/`.
 
 ## Configuration & Environment
 - **Environment variables**: None required. API endpoints are hard-coded in `app/public/js/data/dataverseClient.js`.
-- **Caching**: Dataset listings are cached in `localStorage` for 24 hours. Use the “Reload lists” button (options dialog) to bust cache manually.
+- **Caching**: The browser revalidates the published catalogue at startup and when “Reload lists” is selected.
 - **Theme**: Dark theme by default. Users may toggle `dark` / `light` / `geek` (Matrix-style) via the options dialog; theme selection is persisted in `localStorage`.
 - **Screenshots**: Options dialog lets you toggle background visibility for captured PNGs; preference is stored locally.
 - **Build step**: Not required. Any optimisation (minification, bundling) would have to be scripted manually if desired for production.
@@ -217,7 +216,7 @@ Each capability is implemented as a mixin in `app/public/js/3d/`, enhancing the 
 
 ## Testing & Quality Checklist
 - [ ] Use the taxonomy selectors (class → species) to filter specimens and confirm search results update.
-- [ ] Run a free-text search for anatomical elements; verify UBERON-linked labels/synonyms appear (requires OLS network access).
+- [ ] Run a free-text search for anatomical elements; verify UBERON-linked labels/synonyms appear from the published catalogue.
 - [ ] Load at least one dataset and confirm the model appears with textures.
 - [ ] Switch between projection modes and orbit modes.
 - [ ] Enable measurement mode, create/remove measurements, and export a screenshot.
@@ -234,6 +233,8 @@ Each capability is implemented as a mixin in `app/public/js/3d/`, enhancing the 
 ---
 
 ## Deployment
+Configure the nightly catalogue job and check the first publication using the [Avellana deployment guide](CATALOGUE-DEPLOIEMENT.md).
+
 1. **Build artefacts**: Since the project is static, deployment equals copying the repository files to the hosting provider.
 2. **Configure hosting**:
    - Serve from the repository root (the directory containing `index.html`).

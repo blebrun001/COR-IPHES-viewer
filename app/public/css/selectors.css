@@ -144,10 +144,6 @@
   color: var(--color-text-primary);
 }
 
-[data-theme='dark'] .search-result-item.is-active {
-  background: color-mix(in srgb, var(--color-accent, #8ab4ff) 35%, transparent);
-}
-
 /* Truncated label can scroll horizontally to expose long names. */
 .search-result-label {
   flex: 1;

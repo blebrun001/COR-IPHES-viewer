@@ -17,7 +17,9 @@ async function bootstrap() {
   if (typeof window !== 'undefined') {
     window.viewerApi = viewerApi;
   }
-  const dataClient = new DataverseClient();
+  const apiPath = document.querySelector('meta[name="dataverse-api-root"]')?.content;
+  const apiRoot = apiPath ? new URL(apiPath, document.baseURI).href.replace(/\/$/, '') : undefined;
+  const dataClient = new DataverseClient({ apiRoot });
   try {
     await initInterface({ viewerApi, dataClient });
   } catch (error) {

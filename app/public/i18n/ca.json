@@ -196,7 +196,10 @@
     "loadingGeometry": "Carregant el model 3D...",
     "screenshotFailed": "No s'ha pogut capturar la imatge.",
     "modelLoadFailure": "No s'ha pogut carregar el model 3D.",
-    "screenshotSaved": "Captura desada"
+    "screenshotSaved": "Captura desada",
+    "catalogueLoadError": "No es pot carregar el catàleg. Feu servir el botó de recàrrega per tornar-ho a provar.",
+    "catalogueRefreshError": "No s’ha pogut actualitzar; el catàleg anterior continua disponible.",
+    "catalogueModelUnavailable": "Aquest model ja no està disponible."
   },
   "taxonomy": {
     "select": "Seleccioneu",
@@ -238,7 +241,7 @@
       "items": {
         "item1": "Nom de col·laborador provisional 1",
         "item2": "Nom de col·laborador provisional 2",
-      "item3": "Nom de col·laborador provisional 3"
+        "item3": "Nom de col·laborador provisional 3"
       }
     },
     "closeButton": "×",
@@ -273,16 +276,9 @@
   "options": {
     "title": "Opcions",
     "closeAria": "Tanca el diàleg d'opcions",
-    "theme": {
-      "label": "Tema",
-      "dark": "Fosc",
-      "light": "Clar",
-      "geek": "Matrix"
-    },
     "tooltips": {
       "close": "Tancar la finestra d’opcions",
       "language": "Triar l’idioma de la interfície",
-      "theme": "Canviar entre els temes clar, fosc i Matrix",
       "screenshotBackground": "Incloure o no el fons a les captures",
       "anaglyph": "Ajustar la profunditat per al mode anàglif",
       "reloadDatasets": "Forçar la recàrrega de la llista d’espècimens"
