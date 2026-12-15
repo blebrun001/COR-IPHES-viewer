@@ -10,7 +10,7 @@ Requires Node.js 20+ for tests and catalogue generation, and a modern WebGL 2 br
 python3 -m http.server 8000
 ```
 
-Open <http://localhost:8000/app/>. The landing page is at `/`. Internet access is required for Three.js, CORA-RDR and external fonts. CORA-RDR may restrict browser requests through CORS; see the relay configuration below.
+Open <http://localhost:8000/> to access the viewer (or go directly to <http://localhost:8000/app/>). Internet access is required for Three.js, CORA-RDR and external fonts. CORA-RDR may restrict browser requests through CORS; see the relay configuration below.
 
 ## Architecture
 
