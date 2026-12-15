@@ -274,6 +274,7 @@
     "inactive": "Enable at least one plane to slice the model."
   },
   "options": {
+    "theme": "Theme",
     "title": "Options",
     "closeAria": "Close options dialog",
     "tooltips": {

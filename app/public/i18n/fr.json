@@ -274,6 +274,7 @@
     "inactive": "Activez au moins un plan pour découper le modèle."
   },
   "options": {
+    "theme": "Thème",
     "title": "Options",
     "closeAria": "Fermer la boîte de dialogue des options",
     "tooltips": {

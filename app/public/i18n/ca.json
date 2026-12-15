@@ -274,6 +274,7 @@
     "inactive": "Activa com a mínim un pla per seccionar el model."
   },
   "options": {
+    "theme": "Tema",
     "title": "Opcions",
     "closeAria": "Tanca el diàleg d'opcions",
     "tooltips": {

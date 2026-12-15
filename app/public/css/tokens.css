@@ -8,16 +8,12 @@
   --font-lg: 1.25rem;
   --font-xl: 1.5rem;
   --line-height-base: 1.4;
-  color-scheme: dark;
-  --color-bg: #000000;
-  --color-surface: #0c131c;
-  --color-surface-alt: #0f172a;
-  --color-text-primary: #f8fafc;
-  --color-text-muted: #94a3b8;
-  --color-accent: #38bdf8;
-  --color-success: #86efac;
-  --color-error: #f87171;
-  --color-border: #475569;
+  --color-bg: var(--color-base-200);
+  --color-surface: var(--color-base-100);
+  --color-surface-alt: var(--color-base-200);
+  --color-text-primary: var(--color-base-content);
+  --color-text-muted: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+  --color-border: color-mix(in srgb, var(--color-base-content) 30%, transparent);
   --color-texture-override: #ff9300;
   --color-viewer-bg: #111827;
 }

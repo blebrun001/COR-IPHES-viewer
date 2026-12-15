@@ -28,6 +28,49 @@ if (optionsDialog) {
   });
 }
 
+const THEME_STORAGE_KEY = 'viewer.theme';
+const DEFAULT_THEME = 'cyberpunk';
+const themes = [
+  'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate', 'synthwave',
+  'retro', 'cyberpunk', 'valentine', 'halloween', 'garden', 'forest', 'aqua',
+  'lofi', 'pastel', 'fantasy', 'wireframe', 'black', 'luxury', 'dracula',
+  'cmyk', 'autumn', 'business', 'acid', 'lemonade', 'night', 'coffee',
+  'winter', 'dim', 'nord', 'sunset', 'caramellatte', 'abyss', 'silk',
+];
+const themeSelect = document.getElementById('themeSelect');
+
+function applyTheme(value) {
+  const theme = themes.includes(value) ? value : DEFAULT_THEME;
+  document.documentElement.dataset.theme = theme;
+  if (themeSelect) themeSelect.value = theme;
+  window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+}
+
+if (themeSelect) {
+  themes.forEach((theme) => {
+    const option = document.createElement('option');
+    option.value = theme;
+    option.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
+    themeSelect.appendChild(option);
+  });
+  themeSelect.addEventListener('change', () => {
+    applyTheme(themeSelect.value);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, themeSelect.value);
+    } catch (error) {
+      /* The theme still applies when storage is unavailable. */
+    }
+  });
+}
+
+let storedTheme = null;
+try {
+  storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+} catch (error) {
+  /* Use the default theme when storage is unavailable. */
+}
+applyTheme(storedTheme);
+
 const getViewerApi = () => (typeof window !== 'undefined' ? window.viewerApi : null);
 
 const screenshotBgToggle = document.getElementById('screenshot-bg-toggle');

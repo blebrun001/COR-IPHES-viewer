@@ -273,6 +273,7 @@
     "inactive": "Activa al menos un plano para cortar el modelo."
   },
   "options": {
+    "theme": "Tema",
     "title": "Opciones",
     "closeAria": "Cerrar el diálogo de opciones",
     "tooltips": {
