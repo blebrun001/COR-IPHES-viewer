@@ -1,0 +1,52 @@
+name: Deploy viewer to GitHub Pages
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: node scripts/build-catalogue.mjs app/public/data/catalogue.json
+      - name: Configure relay
+        env:
+          RELAY_URL: ${{ vars.CORA_RELAY_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const value = process.env.RELAY_URL;
+          if (!value) throw new Error('Set the CORA_RELAY_URL repository variable to the HTTPS Worker URL ending in /api');
+          const url = new URL(value);
+          if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname.replace(/\/$/, '') !== '/api') throw new Error('Invalid CORA_RELAY_URL');
+          const file = 'app/index.html';
+          const html = readFileSync(file, 'utf8');
+          writeFileSync(file, html.replace('<head>', `<head>\n    <meta name="dataverse-api-root" content="${url.href.replace(/\/$/, '')}" />`));
+          JS
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

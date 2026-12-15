@@ -60,3 +60,14 @@ Mesure ponctuelle dans Chrome, du début de navigation jusqu’à la disponibili
 Le [workflow GitHub Actions](https://github.com/blebrun001/COR-IPHES-viewer/actions/workflows/catalogue-pages.yml) teste la branche `test` et reconstruit le catalogue chaque nuit à 02 h 17 UTC. Le fichier `catalogue.json` est téléchargeable dans l’artefact `catalogue` de chaque exécution réussie. Pour lancer une reconstruction manuelle, choisir « Run workflow » sur `main`.
 
 GitHub Pages est désactivé. Lors du test depuis cette origine, le navigateur bloquait la lecture des métadonnées CORA-RDR en raison des règles CORS.
+
+## Remise en ligne GitHub Pages avec relais Cloudflare
+
+Un relais Workers est préparé dans `cloudflare/`. Il autorise uniquement les lectures des détails de datasets et des fichiers CORA-RDR ; il transmet les réponses en flux, y compris les requêtes partielles. Les redirections vers un autre hôte sont refusées : si CORA-RDR utilise une autre destination pour certains fichiers, il faudra l'identifier et l'autoriser explicitement après vérification.
+
+1. Depuis un compte Cloudflare disposant de Workers, installer ou lancer Wrangler et s'authentifier, puis déployer depuis la racine : `npx wrangler deploy --config cloudflare/wrangler.toml`. Voir la [documentation Wrangler](https://developers.cloudflare.com/workers/wrangler/commands/workers/).
+2. Dans les variables Actions du dépôt GitHub, créer `CORA_RELAY_URL` avec l'URL HTTPS du Worker suivie de `/api` (par exemple `https://cor-iphes-cora-relay.<sous-domaine>.workers.dev/api`).
+3. Publier le workflow `.github/workflows/deploy-pages.yml` sur `main` et les modifications de l'application sur `test`. Dans les réglages Pages du dépôt, choisir **GitHub Actions** comme source, puis lancer « Deploy viewer to GitHub Pages » sur `main`. Le workflow teste et construit le catalogue depuis `test`, puis publie le contenu de `app` à la racine du site. Il refuse de publier si la variable manque.
+4. Sur le site publié, ouvrir plusieurs modèles et vérifier les métadonnées, OBJ, MTL, textures et la comparaison. Contrôler les erreurs de téléchargement et redirections dans le navigateur. La reconstruction quotidienne nécessite l'accès de GitHub Actions à CORA-RDR et OLS.
+
+Le Worker autorise l'origine `https://blebrun001.github.io` ; modifier cette valeur si le site change de domaine. Les quotas et les éventuels frais Cloudflare dépendent du forfait et du trafic de fichiers 3D.
