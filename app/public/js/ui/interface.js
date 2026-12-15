@@ -270,7 +270,6 @@ export async function initInterface({
   const optionsButton = documentRef.getElementById('optionsButton');
   const aboutButton = documentRef.getElementById('aboutButton');
   const closeOptionsButton = documentRef.getElementById('closeOptions');
-  const themeSelect = documentRef.getElementById('themeSelect');
   const screenshotBgToggle = documentRef.getElementById('screenshot-bg-toggle');
   const anaglyphEyeSeparation = documentRef.getElementById('anaglyphEyeSeparation');
   const reloadDatasetsButton = documentRef.getElementById('reloadDatasets');
@@ -310,7 +309,6 @@ export async function initInterface({
     [resetViewButton, 'viewer.buttons.resetView', 'Reset view'],
     [closeOptionsButton, 'options.tooltips.close', 'Close options'],
     [languageSelect, 'options.tooltips.language', 'Change interface language'],
-    [themeSelect, 'options.tooltips.theme', 'Change viewer theme'],
     [screenshotBgToggle, 'options.tooltips.screenshotBackground', 'Toggle screenshot background'],
     [anaglyphEyeSeparation, 'options.tooltips.anaglyph', 'Adjust anaglyph depth'],
     [reloadDatasetsButton, 'options.tooltips.reloadDatasets', 'Reload specimen list'],
