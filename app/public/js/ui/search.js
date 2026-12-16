@@ -199,17 +199,7 @@ export function initSearch(deps = {}) {
 
   let activeResultIndex = -1;
   let resultIdCounter = 0;
-  let suppressSpecimenOptionsRefresh = false;
   let resultSelection = 0;
-
-  const runWithoutSpecimenRefresh = (fn) => {
-    suppressSpecimenOptionsRefresh = true;
-    try {
-      fn();
-    } finally {
-      suppressSpecimenOptionsRefresh = false;
-    }
-  };
 
   const getResultButtons = () => {
     if (!searchResults) {
@@ -535,8 +525,10 @@ export function initSearch(deps = {}) {
     resetSearchResults();
 
     if (type === 'specimen' || datasetSelect.value !== doi || modelSelect?.disabled) {
-      // A global result may be outside the current taxonomy filter.
-      updateSpecimenSelect(getDatasets());
+      // Keep the filters while allowing a global result outside them to be selected.
+      const matching = filterDatasetsByTaxonomy();
+      const selected = getDatasets().find((dataset) => dataset.value === doi);
+      updateSpecimenSelect(selected && !matching.includes(selected) ? [...matching, selected] : matching);
       datasetSelect.value = doi;
       if (!(await selectDataset())) return;
     }
@@ -755,10 +747,7 @@ export function initSearch(deps = {}) {
     const previous = stateMap.get(level.key);
     const stillValid = previous && valueMap.has(previous) ? previous : null;
 
-    let nextValue = stillValid;
-    if (!nextValue && entries.length === 1) {
-      nextValue = entries[0][0];
-    }
+    const nextValue = stillValid;
 
     stateMap.set(level.key, nextValue);
     select.value = nextValue || '';
@@ -786,9 +775,7 @@ export function initSearch(deps = {}) {
       }
     }
     dispatchSetTaxonomyState(stateMap);
-    if (!suppressSpecimenOptionsRefresh) {
-      refreshSpecimenOptions();
-    }
+    refreshSpecimenOptions();
   };
 
   const filterDatasetsByTaxonomy = () => {
@@ -833,6 +820,7 @@ export function initSearch(deps = {}) {
 
     const count = documentRef?.getElementById('specimenCount');
     if (count) count.textContent = '(' + datasets.length + ')';
+    const previousValue = datasetSelect.value;
     datasetSelect.innerHTML = options;
 
     if (!datasets.length) {
@@ -840,7 +828,7 @@ export function initSearch(deps = {}) {
     }
 
     datasetSelect.disabled = datasets.length === 0;
-    datasetSelect.value = '';
+    datasetSelect.value = datasets.some((dataset) => dataset.value === previousValue) ? previousValue : '';
 
     if (statusKey && typeof setStatus === 'function') {
       setStatus(statusKey, 'info');
@@ -859,49 +847,10 @@ export function initSearch(deps = {}) {
     }
   };
 
-  const syncTaxonomyWithDataset = (dataset) => {
-    if (!dataset || !selectTaxonomySupported()) {
-      return;
-    }
-
-    const levels = selectTaxonomyLevels();
-    if (!levels.length) {
-      return;
-    }
-
-    const selectorsMap = selectTaxonomySelectors();
-    if (!selectorsMap.size) {
-      return;
-    }
-
-    const taxonomyPath = dataset.taxonomyPath || {};
-    const nextState = new Map(selectTaxonomyState());
-    levels.forEach((level) => {
-      const normalizedValue = normalizeTaxonomyValue(taxonomyPath[level.key]) || null;
-      nextState.set(level.key, normalizedValue);
-    });
-
-    runWithoutSpecimenRefresh(() => {
-      dispatchSetTaxonomyState(nextState);
-      refreshTaxonomyFromLevel(0);
-    });
-
-    const matching = filterDatasetsByTaxonomy();
-    if (matching.includes(dataset)) {
-      updateSpecimenSelect(matching);
-      datasetSelect.value = dataset.value;
-    }
-    const confirmedState = selectTaxonomyState();
-    levels.forEach((level) => {
-      const select = selectorsMap.get(level.key);
-      if (!select) {
-        return;
-      }
-      const value = confirmedState.get(level.key) || '';
-      if (select.value !== value) {
-        select.value = value;
-      }
-    });
+  const clearTaxonomyFilters = () => {
+    const nextState = new Map(selectTaxonomyLevels().map((level) => [level.key, null]));
+    dispatchSetTaxonomyState(nextState);
+    refreshTaxonomyFromLevel(0);
   };
 
   function handleTaxonomyLevelChange(event) {
@@ -978,6 +927,13 @@ export function initSearch(deps = {}) {
         nextSelectors.set(level.key, select);
         nextState.set(level.key, null);
       });
+      const clearButton = documentRef.createElement('button');
+      clearButton.type = 'button';
+      clearButton.className = 'taxonomy-clear';
+      clearButton.dataset.i18n = 'sidebar.clearTaxonomyFilters';
+      clearButton.textContent = translate ? translate('sidebar.clearTaxonomyFilters', 'Clear filters') : 'Clear filters';
+      clearButton.addEventListener('click', clearTaxonomyFilters);
+      taxonomyLevelsContainer.appendChild(clearButton);
     }
 
     dispatchSetTaxonomySelectors(nextSelectors);
@@ -1015,6 +971,5 @@ export function initSearch(deps = {}) {
     resetTaxonomyState,
     cancelPendingSearch,
     resetSearchResults,
-    syncTaxonomyWithDataset,
   };
 }

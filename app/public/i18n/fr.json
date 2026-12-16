@@ -14,6 +14,7 @@
   "sidebar": {
     "selectionHeading": "Sélection",
     "taxonomyHeading": "Taxonomie",
+    "clearTaxonomyFilters": "Effacer les filtres",
     "datasetLabel": "Spécimen",
     "datasetLoadingOption": "Chargement des spécimens...",
     "modelLabel": "Élément anatomique",

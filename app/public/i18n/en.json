@@ -14,6 +14,7 @@
   "sidebar": {
     "selectionHeading": "Selection",
     "taxonomyHeading": "Taxonomy",
+    "clearTaxonomyFilters": "Clear filters",
     "datasetLabel": "Specimen",
     "datasetLoadingOption": "Loading specimens...",
     "modelLabel": "Anatomical element",

@@ -14,6 +14,7 @@
   "sidebar": {
     "selectionHeading": "Selecció",
     "taxonomyHeading": "Taxonomia",
+    "clearTaxonomyFilters": "Esborra els filtres",
     "datasetLabel": "Exemplar",
     "datasetLoadingOption": "S'estan carregant els exemplars...",
     "modelLabel": "Element anatòmic",
