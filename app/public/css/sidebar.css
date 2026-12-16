@@ -58,7 +58,8 @@
 .sidebar-heading { color: var(--color-text-muted); font-size: 12px; margin-bottom: 8px; }
 .external-links { flex-wrap: wrap; gap: 5px; }
 .external-link { padding: 4px; color: var(--color-accent); border-radius: 4px; font-size: 12px; }
-.sidebar-footer { margin-top: auto; }
+.sidebar-footer { margin-top: auto; flex-wrap: wrap; }
 .sidebar-footer button { display: grid; place-items: center; border-radius: 6px; width: 36px; height: 36px; }
 .sidebar-footer .material-icons { font-size: 20px; }
+.sidebar-credit { flex-basis: 100%; color: var(--color-text-muted); font-size: 10px; white-space: nowrap; }
 #sidebarOverlay { position: fixed; inset: 0; background: #10172555; z-index: 21; }
