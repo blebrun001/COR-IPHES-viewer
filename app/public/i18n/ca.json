@@ -309,5 +309,27 @@
   "option": {
     "screenshotBackground": "Fons visible a les captures",
     "anaglyphSeparation": "Profunditat anaglifa"
+  },
+  "scientificPlate": {
+    "title": "Làmina científica",
+    "orient": "Orienteu el model cap a la cara frontal, amb la part superior en la direcció desitjada.",
+    "confirm": "Confirma la cara frontal",
+    "cancel": "Cancel·la",
+    "modelRequired": "Seleccioneu un únic model per crear una làmina científica.",
+    "unitHelp": "Trieu la unitat del model només si la coneixeu. Altrament, exporteu sense escala gràfica.",
+    "unit": "Una unitat del model equival a",
+    "noScale": "Desconeguda — sense escala gràfica",
+    "resolution": "Píxels per vista",
+    "previewAlt": "Previsualització de la làmina científica de sis vistes",
+    "changeFace": "Canvia la cara frontal",
+    "export": "Exporta PNG",
+    "rendering": "S’està generant la làmina…",
+    "failed": "No s’ha pogut generar la làmina. Comproveu el model i proveu una resolució inferior.",
+    "front": "Frontal",
+    "back": "Posterior",
+    "right": "Dreta",
+    "left": "Esquerra",
+    "top": "Superior",
+    "bottom": "Inferior"
   }
 }

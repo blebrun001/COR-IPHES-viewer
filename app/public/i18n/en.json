@@ -309,5 +309,27 @@
   "option": {
     "screenshotBackground": "Background visible in screenshots",
     "anaglyphSeparation": "Anaglyph depth"
+  },
+  "scientificPlate": {
+    "title": "Scientific plate",
+    "orient": "Please orient the model to its front face, including the desired up direction.",
+    "confirm": "Confirm front face",
+    "cancel": "Cancel",
+    "modelRequired": "Select a single model before creating a scientific plate.",
+    "unitHelp": "Choose the model unit only if you know it. Otherwise export without a scale bar.",
+    "unit": "One model unit equals",
+    "noScale": "Unknown — no scale bar",
+    "resolution": "Pixels per view",
+    "previewAlt": "Preview of the six-view scientific plate",
+    "changeFace": "Change front face",
+    "export": "Export PNG",
+    "rendering": "Generating plate…",
+    "failed": "Unable to generate the plate. Check the model and try a lower resolution.",
+    "front": "Front",
+    "back": "Back",
+    "right": "Right",
+    "left": "Left",
+    "top": "Top",
+    "bottom": "Bottom"
   }
 }

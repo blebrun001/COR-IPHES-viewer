@@ -13,6 +13,7 @@ import { initMaterialControls } from './materialControls.js';
 import { initInterfaceControls } from './interfaceControls.js';
 import { initModelController } from './modelController.js';
 import { createTooltipService } from './tooltips.js';
+import { initScientificPlate } from './scientificPlate.js';
 import {
   setActiveDataset as dispatchSetActiveDataset,
   setActiveDatasetForB as dispatchSetActiveDatasetForB,
@@ -196,6 +197,7 @@ export async function initInterface({
   }
 
   await i18n.init();
+  const scientificPlate = initScientificPlate({ viewerApi, documentRef, translate });
   const LANGUAGE_CODES = i18n.getSupportedLanguages().map(({ code }) => code);
   const languageOptionNodes = new Map();
 
@@ -1136,6 +1138,7 @@ export async function initInterface({
 
   return {
     destroy() {
+      scientificPlate.destroy();
       interfaceControls.destroy();
       unsubscribeModelBar();
       documentRef.removeEventListener('keydown', handleUndo);

@@ -2,7 +2,9 @@
  * Minimal façade for the Three.js viewer, exposing intention-centric methods
  * that the UI layer can rely on while the underlying implementation evolves.
  */
+import * as THREE from 'three';
 import { Viewer3D } from './viewer3d.js';
+import { renderScientificPlate } from './scientificPlate.js';
 
 /**
  * Public contract exposed to the UI layer. Each method expresses a business intention
@@ -927,11 +929,17 @@ export function createViewerApi(options = {}) {
       return clippingStateAccess();
     },
 
-    /**
-     * Captures a screenshot of the current viewer frame.
-     *
-     * @returns {Promise<string>} Data URL of the captured image.
-     */
+    /** Captures the camera orientation for a single-model scientific plate. */
+    getScientificPlateOrientation() {
+      if (!viewer.currentModelGroup || viewer.comparisonMode) return null;
+      viewer.camera.updateMatrixWorld();
+      return { orientation: viewer.camera.getWorldQuaternion(new THREE.Quaternion()), model: viewer.currentModelGroup };
+    },
+    renderScientificPlate(options) {
+      return renderScientificPlate(viewer, options);
+    },
+
+    /** Captures the current viewer frame as a data URL. */
     async captureScreenshot() {
       if (typeof viewer.captureScreenshot !== 'function') {
         throw new Error('Screenshot capture is not supported in this environment');

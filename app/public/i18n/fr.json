@@ -309,5 +309,27 @@
   "option": {
     "screenshotBackground": "Fond visible dans les captures d’écran",
     "anaglyphSeparation": "Profondeur anaglyphique"
+  },
+  "scientificPlate": {
+    "title": "Planche scientifique",
+    "orient": "Orientez le modèle sur sa face avant, avec le haut dans la direction souhaitée.",
+    "confirm": "Confirmer la face avant",
+    "cancel": "Annuler",
+    "modelRequired": "Sélectionnez un seul modèle pour créer une planche scientifique.",
+    "unitHelp": "Choisissez l’unité du modèle uniquement si vous la connaissez. Sinon, exportez sans barre d’échelle.",
+    "unit": "Une unité du modèle correspond à",
+    "noScale": "Inconnue — sans barre d’échelle",
+    "resolution": "Pixels par vue",
+    "previewAlt": "Aperçu de la planche scientifique à six vues",
+    "changeFace": "Modifier la face avant",
+    "export": "Exporter le PNG",
+    "rendering": "Génération de la planche…",
+    "failed": "Impossible de générer la planche. Vérifiez le modèle et essayez une résolution inférieure.",
+    "front": "Face",
+    "back": "Arrière",
+    "right": "Droite",
+    "left": "Gauche",
+    "top": "Dessus",
+    "bottom": "Dessous"
   }
 }

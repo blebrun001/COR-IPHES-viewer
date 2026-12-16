@@ -308,5 +308,27 @@
   "option": {
     "screenshotBackground": "Fondo visible en las capturas",
     "anaglyphSeparation": "Profundidad anáglifa"
+  },
+  "scientificPlate": {
+    "title": "Lámina científica",
+    "orient": "Oriente el modelo hacia su cara frontal, con la parte superior en la dirección deseada.",
+    "confirm": "Confirmar cara frontal",
+    "cancel": "Cancelar",
+    "modelRequired": "Seleccione un único modelo para crear una lámina científica.",
+    "unitHelp": "Elija la unidad del modelo solo si la conoce. De lo contrario, exporte sin escala gráfica.",
+    "unit": "Una unidad del modelo equivale a",
+    "noScale": "Desconocida — sin escala gráfica",
+    "resolution": "Píxeles por vista",
+    "previewAlt": "Vista previa de la lámina científica de seis vistas",
+    "changeFace": "Cambiar cara frontal",
+    "export": "Exportar PNG",
+    "rendering": "Generando lámina…",
+    "failed": "No se pudo generar la lámina. Compruebe el modelo y pruebe una resolución menor.",
+    "front": "Frontal",
+    "back": "Posterior",
+    "right": "Derecha",
+    "left": "Izquierda",
+    "top": "Superior",
+    "bottom": "Inferior"
   }
 }
